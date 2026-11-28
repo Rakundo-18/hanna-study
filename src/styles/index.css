@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+/* デザイントークン（docs/design/ui-ux-guidelines.md。PROPOSED） */
+@theme {
+  --color-paper: #f6f4ef;
+  --color-surface: #ffffff;
+  --color-ink: #1f2328;
+  --color-ink-muted: #5e636b;
+  --color-rule: #dad6cc;
+  --color-accent: #2f5d8a;
+  --color-accent-strong: #234a70;
+  --color-correct: #2e7d5b;
+  --color-incorrect: #b4443a;
+
+  /* 自信度: 「良い/悪い」ではなく「確かさの度合い」なので、赤緑ではなく単一色相の濃淡で表す */
+  --color-confidence-high: #2f5d8a;
+  --color-confidence-medium: #8aa6c6;
+  --color-confidence-low: #c3d3e4;
+  --color-confidence-unknown: #eaf0f6;
+
+  /* Web フォントは読み込まない（オフライン・速度）。iPad ではヒラギノ角ゴシックになる */
+  --font-sans: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI",
+    Meiryo, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* ダブルタップ拡大を無効化（C-209 の誤操作対策） */
+    touch-action: manipulation;
+    background-color: var(--color-paper);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    cursor: pointer;
+  }
+
+  /* 入力ロック中も見た目は変えない（interaction-design.md） */
+  button:disabled {
+    cursor: default;
+  }
+}
+
+/* ノッチ・ホームインジケーター・Split View を考慮した余白 */
+@utility safe-px {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+@utility safe-pt {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+@utility safe-pb {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* 問題文・答え・解説: 改行を保ち、長い英数字ではみ出さない（question-schema.md「表示上の扱い」） */
+@utility study-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-break: strict;
+}

@@ -44,9 +44,17 @@
 }
 ```
 
+補足（2026-11-28 実装）:
+- Phase 1 は出題モードの選択がないため `mode` は `"mix"` を記録する。Phase 1 の出題は暫定の選び方なので、どの選び方だったかは Session の `selectionStrategy` で区別する。
+- `bucket` は Phase 1 では未回答の問題にだけ `"new"` を付ける（それ以外は省略）。
+- `id` は `crypto.getRandomValues` で作る UUID v4（K-05）。
+
 ## QuestionState（questionStates ストア・派生）
 
 回答記録から再計算できる。直接編集しない。
+
+**実装状況（2026-11-28, paramsVersion 1）:** `questionId` / `attempts` / `correctCount` / `correctStreak` / `confidentErrors` / `firstAnsweredAt` / `lastAnsweredAt` / `mastery`（常に `"learning"`）/ `paramsVersion` のみ。
+`lapses` / `recent` / `reps` / `ease` / `intervalDays` / `dueAt` / `masteredAt` は Phase 2 で追加し、`paramsVersion` を上げて回答記録から作り直す（ADR-0003）。
 
 | フィールド | 型 | 説明 |
 |---|---|---|
@@ -74,8 +82,12 @@
 | `items` | `{questionId, bucket}[]` | 出題順（中断再開用） |
 | `answeredCount` | number | 回答済み数 |
 | `status` | `"active"｜"completed"｜"abandoned"` | |
-| `startedAt` / `endedAt` | string | |
+| `startedAt` / `endedAt` | string | `endedAt` は完了・終了扱いにした日時 |
+| `updatedAt` | string | 最後に回答（または状態を変更）した日時。中断セッションの期限判定に使う（PROPOSED, 2026-11-28 追加） |
 | `datasetVersion` / `paramsVersion` | | |
+| `selectionStrategy` | string | 出題の選び方の識別子。Phase 1 は `"interim-v1"`（暫定）（PROPOSED, 2026-11-28 追加） |
+
+中断セッションの終了扱い（PROPOSED: U-12）: 最後の回答から24時間たったもの、問題データの版が変わったもの、新しいセッションを始めたときの進行中のものを `abandoned` にする。回答記録は消えない。
 
 ## Settings（settings ストア）
 
@@ -86,3 +98,4 @@
 | 日付 | 変更 | 理由 |
 |---|---|---|
 | 2026-11-28 | 初版（PROPOSED） | Phase 0 |
+| 2026-11-28 | Session に `updatedAt`・`selectionStrategy` を追加。QuestionState の Phase 1 の実装範囲を明記 | Phase 1 実装。中断セッションの期限判定と、暫定の出題で記録した回答を後から区別するため |

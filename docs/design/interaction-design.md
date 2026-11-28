@@ -55,3 +55,19 @@
 ## キーボード（PROPOSED・任意）
 
 iPad にキーボードを付けている場合: Space = 答えを見る、`1` / `2` = 正解 / 不正解、`1`〜`4` = 自信度。
+
+## 実装状況（2026-11-28, Phase 1）
+
+| 項目 | 状況 | 場所 |
+|---|---|---|
+| 状態遷移（question → revealed → judged → saving） | IMPLEMENTED（CONFIRMED） | `src/features/learning/flow.ts`（純粋関数） |
+| 答えは question 状態で DOM に描画しない | IMPLEMENTED（CONFIRMED） | `LearningScreen.tsx` |
+| 自信度の選択で即保存、失敗したら judged に戻りエラー表示 | IMPLEMENTED | 同上 |
+| 自動で次へ | IMPLEMENTED（PROPOSED, U-08） | 同上 |
+| 入力ロック（保存中）・連打対策 250ms・一意キー・ダブルタップ拡大の無効化・正誤の選び直し | IMPLEMENTED | `useInputGuard.ts`、`styles/index.css`、DB の attemptKey |
+| 直前の取り消し | **未実装**（U-09 の回答待ち） | — |
+| 中断と再開・24時間で終了扱い | IMPLEMENTED（PROPOSED, U-12） | `learning-service.ts` |
+| 学習中に Service Worker の更新で再読み込みしない | Phase 4 | — |
+| キーボード操作 | 未実装（任意） | — |
+
+連打対策の実装: 状態が変わった描画から 250ms、ボタンを `disabled` にする（見た目は変えない）。保存の二重送信は、画面側のロック・出題順の確認・attemptKey の一意制約の3段で防ぐ。

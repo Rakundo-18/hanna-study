@@ -12,6 +12,8 @@ paths:
 - 問題文・答え・解説の文言を変えない（空白の正規化を含め、変換規則は `docs/data/import-rules.md` に従う）。
 - 存在しない解説・カテゴリー・タグを生成しない。
 - 一度割り当てた問題 ID は変更・再利用しない。ID 対応表を更新する。
+- `data/questions/dataset.json` と `id-map.json` は `npm run import:questions` で生成する。手で編集しない（テストで原本との一致を確認している）。
+- `sets.json` の `key`（ID の接頭辞）は一度決めたら変えない。
 
 ## 学習履歴（src/database/）
 - 作業前に `docs/architecture/data-architecture.md` を読む。

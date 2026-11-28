@@ -10,8 +10,17 @@ iPad Safari 向けの一問一答・適応型学習 Web アプリ（PWA）。
 
 ## 現在の状態
 
-**Phase 0（設計・知識管理基盤）完了。アプリ本体は未実装。**
-進捗は [docs/development/progress.md](docs/development/progress.md) を参照。
+**Phase 1（基本システム）の実装とテストが完了。** 学習の流れ（問題 → 答え → 正誤 → 自信度 → 保存 → 次へ）が動く。
+問題データ: 小6社会 歴史500問を取り込み済み（`data/questions/dataset.json`）。
+出題順は Phase 2 までの暫定。進捗は [docs/development/progress.md](docs/development/progress.md) を参照。
+
+## 問題の追加方法
+
+1. 新しい問題ファイル（.xlsx）を [`data/questions/inbox/`](data/questions/inbox/README.md) に入れる
+2. Claude Code に「問題を取り込んで」と伝える（自分で行う場合は `npm run import:questions`）
+
+確認が必要な点（新しい問題集の名前、表記揺れ、前回から消えた・変わった問題など）があれば、取り込む前に Claude が質問します。
+原本は `data/questions/source/<受け取った日>/` に保存され、変更されません。
 
 ## ドキュメント
 
@@ -20,4 +29,14 @@ iPad Safari 向けの一問一答・適応型学習 Web アプリ（PWA）。
 
 ## 開発コマンド
 
-Phase 1 で環境構築後に追記します。
+前提: Node.js 22.12 以上（確認済み: 22.23）。初回は `npm install`、E2E を初めて動かす前に `npx playwright install webkit`。
+
+| コマンド | 内容 |
+|---|---|
+| `npm run dev` | 開発サーバー（http://localhost:5173）。iPad から試すときは `npm run dev -- --host` で PC の IP に接続（Service Worker・オフラインは HTTPS が必要なため動かない: U-15） |
+| `npm run build` | 型チェック＋本番ビルド（`dist/`） |
+| `npm run typecheck` | 型チェックのみ |
+| `npm test` | 単体・結合テスト（Vitest + fake-indexeddb） |
+| `npm run test:e2e` | E2E テスト（Playwright の WebKit、iPad 縦・横）。常に開発用サンプルで動く |
+| `npm run import:questions` | 問題ファイルの取り込み（`inbox/` → `source/<日付>/`、変換・検証・差分表示、`dataset.json` の書き出し）。`-- --check` で確認のみ |
+| `npm run validate:questions` | 問題データの検証（`-- <file.json>` で任意のファイル） |

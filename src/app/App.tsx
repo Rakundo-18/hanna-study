@@ -1,0 +1,93 @@
+/**
+ * アプリのルート: 起動処理と画面の切り替え。
+ * 起動に失敗した場合はエラーを隠さずに表示する。データの消去はユーザー操作以外では行わない。
+ */
+import { useEffect, useState } from 'react';
+import { CenteredMessage, primaryButtonClass } from '../components/ui';
+import { HomeScreen } from '../features/home/HomeScreen';
+import { LearningScreen } from '../features/learning/LearningScreen';
+import { AppContext } from '../hooks/useAppContext';
+import { bootstrapApp, type AppContextValue } from '../services/bootstrap';
+import { DatasetInvalidError, describeError } from '../services/errors';
+import { navigate, useRoute } from './router';
+
+type BootState =
+  | { readonly status: 'loading' }
+  | { readonly status: 'ready'; readonly value: AppContextValue }
+  | { readonly status: 'failed'; readonly error: unknown };
+
+/** 開発時の StrictMode で効果が2回走っても、起動処理は1回だけにする */
+let bootPromise: Promise<AppContextValue> | null = null;
+
+export function App() {
+  const [boot, setBoot] = useState<BootState>({ status: 'loading' });
+  const [dbNotice, setDbNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    bootPromise ??= bootstrapApp({
+      onBlocked: () => setDbNotice('別のタブで古い版のアプリが開いています。そのタブを閉じてください。'),
+      onVersionChange: () => setDbNotice('別のタブで新しい版のアプリが開かれました。このタブを再読み込みしてください。'),
+    });
+    bootPromise.then(
+      (value) => {
+        if (!cancelled) setBoot({ status: 'ready', value });
+      },
+      (error: unknown) => {
+        if (!cancelled) setBoot({ status: 'failed', error });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <>
+      {dbNotice !== null && (
+        <p role="alert" className="safe-px bg-incorrect py-2 text-center text-sm text-white">
+          {dbNotice}
+        </p>
+      )}
+      {boot.status === 'loading' && <CenteredMessage title="読み込み中…" />}
+      {boot.status === 'failed' && <BootFailure error={boot.error} />}
+      {boot.status === 'ready' && (
+        <AppContext.Provider value={boot.value}>
+          <Screens />
+        </AppContext.Provider>
+      )}
+    </>
+  );
+}
+
+function Screens() {
+  const route = useRoute();
+  const goHome = () => navigate({ name: 'home' });
+  switch (route.name) {
+    case 'home':
+      return <HomeScreen onOpenSession={(sessionId) => navigate({ name: 'learn', sessionId })} />;
+    case 'learn':
+      return <LearningScreen key={route.sessionId} sessionId={route.sessionId} onExit={goHome} />;
+  }
+}
+
+function BootFailure({ error }: { readonly error: unknown }) {
+  return (
+    <CenteredMessage title="起動できませんでした">
+      <p role="alert" data-testid="boot-error" className="text-base leading-relaxed text-incorrect">
+        {describeError(error)}
+      </p>
+      {error instanceof DatasetInvalidError && (
+        <ul className="max-h-[50dvh] list-disc overflow-y-auto pl-6 text-sm leading-relaxed">
+          {error.issues.map((issue, i) => (
+            <li key={i}>{issue.message}</li>
+          ))}
+        </ul>
+      )}
+      <p className="text-sm leading-relaxed text-ink-muted">学習記録は削除されていません。</p>
+      <button type="button" className={primaryButtonClass} onClick={() => window.location.reload()}>
+        再読み込み
+      </button>
+    </CenteredMessage>
+  );
+}

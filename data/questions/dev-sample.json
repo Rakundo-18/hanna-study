@@ -1,0 +1,112 @@
+{
+  "datasetId": "dev-sample",
+  "version": "2026-11-28.2",
+  "source": "開発用サンプル（AI が作成した動作確認用の問題）。本番の問題データではない。実際の問題ファイルを受領した後も本番データとしては使わない（C-107）",
+  "isSample": true,
+  "categoryAxes": ["分野"],
+  "questions": [
+    {
+      "id": "sample-001",
+      "question": "日本で最も高い山は？",
+      "answer": "富士山",
+      "explanation": "標高は 3,776 m。静岡県と山梨県にまたがる。",
+      "categories": { "分野": "サンプル・地理" },
+      "tags": ["サンプル"]
+    },
+    {
+      "id": "sample-002",
+      "question": "日本で最も面積が大きい湖は？",
+      "answer": "琵琶湖",
+      "categories": { "分野": "サンプル・地理" }
+    },
+    {
+      "id": "sample-016",
+      "question": "(1)の山がまたがっている2つの県はどこか。",
+      "answer": "静岡県・山梨県",
+      "categories": { "分野": "サンプル・地理" },
+      "references": [{ "id": "sample-001", "label": "(1)" }]
+    },
+    {
+      "id": "sample-003",
+      "question": "水の化学式は？",
+      "answer": "H₂O",
+      "explanation": "水素原子 2 個と酸素原子 1 個からなる。",
+      "categories": { "分野": "サンプル・理科" }
+    },
+    {
+      "id": "sample-004",
+      "question": "光の三原色をすべて答えよ。",
+      "answer": "赤・緑・青",
+      "explanation": "3色の光を重ねると白に近づく（加法混色）。",
+      "categories": { "分野": "サンプル・理科" }
+    },
+    {
+      "id": "sample-005",
+      "question": "太陽系で最も大きい惑星は？",
+      "answer": "木星",
+      "categories": { "分野": "サンプル・理科" }
+    },
+    {
+      "id": "sample-006",
+      "question": "日本で最も長い川は？",
+      "answer": "信濃川",
+      "explanation": "長さは約 367 km。",
+      "categories": { "分野": "サンプル・地理" }
+    },
+    {
+      "id": "sample-007",
+      "question": "北海道の道庁所在地は？",
+      "answer": "札幌市",
+      "categories": { "分野": "サンプル・地理" }
+    },
+    {
+      "id": "sample-008",
+      "question": "沖縄県の県庁所在地は？",
+      "answer": "那覇市",
+      "categories": { "分野": "サンプル・地理" }
+    },
+    {
+      "id": "sample-009",
+      "question": "1 時間は何秒か。",
+      "answer": "3,600 秒",
+      "explanation": "60 秒 × 60 分。",
+      "categories": { "分野": "サンプル・算数" }
+    },
+    {
+      "id": "sample-010",
+      "question": "三角形の内角の和は何度か。",
+      "answer": "180 度",
+      "explanation": "平面上の三角形の場合。",
+      "categories": { "分野": "サンプル・算数" }
+    },
+    {
+      "id": "sample-011",
+      "question": "円周率を小数第 2 位まで答えよ。",
+      "answer": "3.14",
+      "categories": { "分野": "サンプル・算数" }
+    },
+    {
+      "id": "sample-012",
+      "question": "【長文・改行の表示確認用】次の説明に当てはまる天体を答えよ。\n・太陽系の惑星の中で、太陽に最も近い。\n・大気がほとんどなく、昼と夜の温度差が非常に大きい。\n・地球から見ると、明け方か夕方の空の低い位置にしか見えない。",
+      "answer": "水星",
+      "explanation": "水星は太陽に最も近い惑星で、公転周期は約 88 日。\n明け方や夕方の地平線近くでしか観察できないため、見つけにくい惑星として知られる。",
+      "categories": { "分野": "サンプル・理科" }
+    },
+    {
+      "id": "sample-013",
+      "question": "1 週間は何日か。",
+      "answer": "7 日"
+    },
+    {
+      "id": "sample-014",
+      "question": "1 年は何か月か。",
+      "answer": "12 か月"
+    },
+    {
+      "id": "sample-015",
+      "question": "地球の衛星を何というか。",
+      "answer": "月",
+      "categories": { "分野": "サンプル・理科" }
+    }
+  ]
+}

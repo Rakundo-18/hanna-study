@@ -38,6 +38,27 @@
 
 リンターは当面 `tsc --strict` のみ。必要になったら ESLint（react-hooks ルール）を追加する。
 
+### 導入状況（2026-11-28, Phase 1）
+
+- 上表の版で導入した（`package.json`。`vite-plugin-pwa` だけは Phase 4 で導入する）。追加で `@types/node`（型のみ。scripts とテスト用）、`@types/react` / `@types/react-dom`
+- **TypeScript 7.0.2 で問題なく型チェックできた**ため 6 系には下げていない。トランスパイルは Vite（Rolldown / Oxc）が行い、`tsc` は `--noEmit` の型チェックだけに使う
+- 型チェックの設定: `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`（「ない情報は項目ごと省略」を型で守る）、`verbatimModuleSyntax`、`erasableSyntaxOnly`
+- `scripts/*.ts` は Node 22 の型除去機能でそのまま実行する（`tsx` などは入れない）。そのため enum・コンストラクタ引数のプロパティ宣言は使わない（`erasableSyntaxOnly` で検出）
+- ビルドの対象: `es2022` / `safari16.4` / `chrome111` / `firefox128` / `edge111`（Tailwind v4 の条件に合わせた。下限 OS は U-07）
+- サイズ（Phase 1）: JS 254KB（gzip 80KB。大半は React）、CSS 12KB。開発用サンプルは別チャンク
+- 問題データ（500問）は別チャンクで 131KB（gzip 22KB）。起動時に読み込む（2026-11-28）
+
+### xlsx の読み込み（2026-11-28）
+
+問題ファイルの xlsx は、依存パッケージを使わず Node 標準の `zlib` で読む自作の処理（`scripts/lib/xlsx.ts`）で読む。取り込み時にだけ使い、アプリには含まれない。
+
+| 選択肢 | 判断 | 理由 |
+|---|---|---|
+| 自作（zlib + 最小限の XML 解析） | 採用 | 依存を増やさない。問題ファイルに必要なのは文字列のセルだけ。想定外の内容（暗号化・エラー値・日付型など）は推測せず止められる |
+| SheetJS（xlsx） | 不採用 | npm 上の最新版は 0.18.5 のまま（2026-11-28 確認）で、既知の脆弱性（CVE-2023-30533 など）がある。新しい版は独自の配布元からの導入になる |
+| ExcelJS | 不採用 | 直接の依存パッケージが9個（4.4.0、2026-11-28 確認） |
+| Python + openpyxl | 照合にだけ使う | プロジェクトの実行環境を Node に揃えるため。取り込みのたびに、別の実装として結果の照合に使う（DATA-06） |
+
 ## 不採用・保留にした選択肢
 
 | 選択肢 | 判断 | 理由 |
@@ -63,7 +84,7 @@
 | 更新 | SW の更新でページが急に再読み込みされると学習が中断する | 学習中は更新しない。ホーム画面で「更新があります」を表示し、ユーザー操作で適用 |
 | タッチ | ダブルタップ拡大・長押しメニュー・慣性スクロールのはみ出し | `touch-action: manipulation`、ボタンは `user-select: none`、`overscroll-behavior` を設定 |
 | 画面 | ノッチ・ホームインジケーター、Split View / Stage Manager で幅が変わる | `viewport-fit=cover` + `env(safe-area-inset-*)`。幅はブレークポイントでなく利用可能幅で判断 |
-| `crypto.randomUUID` | Safari 15.4+ | 下限 17 なら問題なし |
+| `crypto.randomUUID` | Safari 15.4+。ただし**安全なコンテキスト（HTTPS / localhost）でしか使えない** | 使わない。`crypto.getRandomValues` で UUID を作る（K-05） |
 
 ## 確認方法
 

@@ -32,6 +32,16 @@ Playwright の WebKit は Safari と同じエンジンだが、Safari そのも�
 - `test-cases.md` の「結果」列に 日付・結果（✅ / ❌ / ⏸ 未実施）・メモ を書く。
 - 実機確認は、iPad の機種と iPadOS のバージョンも書く。
 
-## コマンド（Phase 1 で作成）
+## コマンド（2026-11-28 作成）
 
 `npm test`（単体＋結合）/ `npm run test:e2e` / `npm run validate:questions` / `npm run typecheck`
+
+- E2E は本番ビルド（`vite build` → `vite preview`）に対して実行する。`VITE_USE_DEV_SAMPLE=true` を付けてビルドするため、本番の問題データがあっても常に開発用サンプルで動く（結果を安定させるため）。設定は `playwright.config.ts`
+- E2E の初回は `npx playwright install webkit` が必要
+- 端末内の記録の確認には、テストから IndexedDB（`onequestion-dev-sample`）を直接読む（`tests/e2e/helpers.ts`）。アプリにテスト用の入口は作らない
+- 待ち時間: 画面の状態が変わった直後 250ms はボタンが無効になる（連打対策）。Playwright の `tap()` / `click()` はボタンが有効になるまで自動で待つ。連打の再現には `page.touchscreen.tap()` を待機なしで続けて呼ぶ
+
+## テストの有効性の確認（PROPOSED）
+
+重要な保護（トランザクションの中止、二重記録の防止、入力ロック）は、保護を一時的に外してテストが失敗することを確かめる。
+2026-11-28 に DB-06（中止処理）と LEARN-07（入力ロック）で実施した。

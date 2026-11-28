@@ -37,6 +37,11 @@
 
 時刻（`now`）と乱数生成器（`rng`）は services 層で生成し、algorithms に引数で渡す。これによりアルゴリズムを決定的にテストできる。
 
+追加のルール（2026-11-28、Phase 1 実装時。PROPOSED）:
+- `features/` は `app/` に依存しない。画面遷移は `app/App.tsx` がコールバック（`onOpenSession`、`onExit` など）で画面に渡す
+- 画面は `hooks/useAppContext` からサービス（`LearningService`）を受け取る。起動処理（`services/bootstrap.ts`）が問題データの検証・DB の準備・整合性確認を済ませてから画面を出す
+- `src/questions/validate.ts` と `normalize.ts` は `scripts/` から Node で直接読み込むため、実行時の import を持たない（型の import のみ）
+
 ## ディレクトリ構成（計画）
 
 Phase 0 時点ではドキュメントのみ作成済み。下記は Phase 1 以降に、必要になった時点で作る。
@@ -78,6 +83,27 @@ Phase 0 時点ではドキュメントのみ作成済み。下記は Phase 1 以
     ├── integration/           Vitest（services + fake-indexeddb）
     └── e2e/                   Playwright（WebKit + iPad エミュレーション）
 ```
+
+Phase 1 で作成したもの（2026-11-28）:
+
+| 場所 | 主なファイル |
+|---|---|
+| `data/questions/` | `inbox/`（新しい問題ファイルの受け取り口）、`source/<受領日>/`（原本）、`sets.json`（問題集の登録）、`dataset.json`・`id-map.json`（生成物）、`dev-sample.json`（開発用サンプル） |
+| `scripts/` | `import-questions.ts`（取り込み）、`validate-questions.ts`（検証）、`lib/`（`xlsx.ts` 読み込み・`ichimon.ts` 変換・`build.ts` 組み立て） |
+| `src/app/` | `App.tsx`（起動・画面切り替え・起動エラー表示）、`router.ts`（ハッシュルーター） |
+| `src/components/` | `ui.tsx`（共通の表示・ボタンの見た目）、`labels.ts`（自信度の表示名と色） |
+| `src/features/home/` | `HomeScreen.tsx` |
+| `src/features/learning/` | `LearningScreen.tsx`（学習・終了画面）、`flow.ts`（状態遷移。純粋関数） |
+| `src/services/` | `bootstrap.ts`、`learning-service.ts`（セッション開始・回答記録）、`maintenance.ts`（起動時の整合性確認）、`errors.ts` |
+| `src/algorithms/` | `config.ts`、`state.ts`（問題状態の畳み込み）、`interim-selection.ts`（**暫定**の出題順） |
+| `src/database/` | `schema.ts`、`migrations.ts`、`connection.ts`、`repository.ts`、`errors.ts` |
+| `src/questions/` | `validate.ts`、`normalize.ts`、`source.ts`（読み込み元の選択）、`question-index.ts` |
+| `src/hooks/` | `useAppContext.ts`、`useInputGuard.ts`（連打対策） |
+| `src/config/` | `app.ts`（出題数の選択肢・中断の期限・入力ロック時間） |
+| `src/types/` / `src/utils/` / `src/styles/` | 型、ID 生成、Tailwind とデザイントークン |
+| `tests/` | `unit/`、`integration/`（fake-indexeddb）、`e2e/`（Playwright） |
+
+`public/` は Phase 4（アイコン・起動画面）で作る。
 
 マスタープロンプトの推奨構造から変えた点:
 - `src/features/questions/` → `src/questions/`（問題データの読み込みは UI 機能ではなくデータアクセスのため）
