@@ -10,12 +10,14 @@ import { validateDataset, type ValidationIssue } from '../questions/validate';
 import { DatasetInvalidError } from './errors';
 import { createLearningService, type LearningService } from './learning-service';
 import { reconcileOnStartup, type ReconcileReport } from './maintenance';
+import { createStatsService, type StatsService } from './stats-service';
 
 export interface AppContextValue {
   readonly index: QuestionIndex;
   readonly origin: DatasetOrigin;
   readonly dbName: string;
   readonly learning: LearningService;
+  readonly stats: StatsService;
   readonly datasetWarnings: readonly ValidationIssue[];
   readonly report: ReconcileReport;
 }
@@ -44,6 +46,7 @@ export async function bootstrapApp(events: ConnectionEvents = {}): Promise<AppCo
     origin,
     dbName,
     learning: createLearningService({ connection, index, config: algorithmConfig, clock }),
+    stats: createStatsService({ connection, index, config: algorithmConfig, clock }),
     datasetWarnings: result.warnings,
     report,
   };

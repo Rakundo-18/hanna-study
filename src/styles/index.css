@@ -20,6 +20,14 @@
   --color-confidence-low: #c3d3e4;
   --color-confidence-unknown: #eaf0f6;
 
+  /* グラフ用の単一色相の濃淡（濃い → 淡い）。dataviz の検証（--ordinal, 白地）に合格: 2026-11-28 */
+  --color-chart-1: #1f4a74;
+  --color-chart-2: #3d6c9c;
+  --color-chart-3: #6990b9;
+  --color-chart-4: #8ea9c8;
+  /* 値のないところ（未学習・回答のない日） */
+  --color-chart-empty: #e7e3da;
+
   /* Web フォントは読み込まない（オフライン・速度）。iPad ではヒラギノ角ゴシックになる */
   --font-sans: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI",
     Meiryo, sans-serif;

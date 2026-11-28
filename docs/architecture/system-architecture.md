@@ -95,6 +95,8 @@ Phase 1 で作成したもの（2026-11-28）:
 | `src/features/home/` | `HomeScreen.tsx` |
 | `src/features/learning/` | `LearningScreen.tsx`（学習・終了画面）、`flow.ts`（状態遷移。純粋関数） |
 | `src/features/selection/` | `SelectionScreen.tsx`（出題設定。2026-11-28, Phase 2） |
+| `src/features/stats/` | `StatsScreen.tsx`・`CategoryStatsScreen.tsx`・`QuestionHistoryScreen.tsx`（Phase 3）。結果画面は `features/learning/SessionResultView.tsx` |
+| `src/services/`（Phase 3） | `statistics.ts`（集計の純粋関数）、`stats-service.ts`。`components/charts.tsx`・`TabBar.tsx`、`config/stats.ts` |
 | `src/services/` | `bootstrap.ts`、`learning-service.ts`（出題設定の見積もり・セッション開始・回答記録）、`scope.ts`（出題範囲・前回の設定の検証）、`maintenance.ts`（起動時の整合性確認）、`errors.ts` |
 | `src/algorithms/` | `config.ts`（全パラメータ）、`state.ts`（問題状態の畳み込み）、`confidence.ts`・`scheduling.ts`・`study-day.ts`・`mastery.ts`・`weakness.ts`・`selection.ts`・`hash.ts`（Phase 2。Phase 1 の `interim-selection.ts` は削除） |
 | `src/database/` | `schema.ts`、`migrations.ts`、`connection.ts`、`repository.ts`、`errors.ts` |

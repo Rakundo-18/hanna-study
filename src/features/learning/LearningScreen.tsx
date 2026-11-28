@@ -9,13 +9,14 @@ import { appConfig } from '../../config/app';
 import { useAppContext } from '../../hooks/useAppContext';
 import { useInputGuard } from '../../hooks/useInputGuard';
 import { DuplicateAnswerError, describeError } from '../../services/errors';
-import type { SessionResult } from '../../services/learning-service';
 import type { Confidence, Session } from '../../types/learning';
 import { flowReducer, initialFlowState } from './flow';
+import { SessionResultView } from './SessionResultView';
 
 export interface LearningScreenProps {
   readonly sessionId: string;
   readonly onExit: () => void;
+  readonly onOpenSession: (sessionId: string) => void;
 }
 
 type LoadState =
@@ -24,7 +25,7 @@ type LoadState =
   | { readonly status: 'error'; readonly message: string }
   | { readonly status: 'ready'; readonly session: Session };
 
-export function LearningScreen({ sessionId, onExit }: LearningScreenProps) {
+export function LearningScreen({ sessionId, onExit, onOpenSession }: LearningScreenProps) {
   const { learning } = useAppContext();
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
 
@@ -71,7 +72,7 @@ export function LearningScreen({ sessionId, onExit }: LearningScreenProps) {
           onExit={onExit}
         />
       ) : (
-        <SessionEnded session={load.session} onExit={onExit} />
+        <SessionResultView session={load.session} onExit={onExit} onOpenSession={onOpenSession} />
       );
   }
 }
@@ -350,50 +351,5 @@ function ActiveSession({ initialSession, onEnded, onExit }: ActiveSessionProps) 
         </div>
       </footer>
     </div>
-  );
-}
-
-function SessionEnded({ session, onExit }: { readonly session: Session; readonly onExit: () => void }) {
-  const { learning } = useAppContext();
-  const [result, setResult] = useState<SessionResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    learning.getSessionResult(session.id).then(
-      (value) => {
-        if (!cancelled) setResult(value ?? null);
-      },
-      (reason: unknown) => {
-        if (!cancelled) setError(describeError(reason));
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [learning, session.id]);
-
-  const completed = session.status === 'completed';
-  return (
-    <CenteredMessage title={completed ? 'おつかれさまでした' : 'この学習は終了しています'}>
-      <div data-testid="session-ended" data-status={session.status} className="flex flex-col gap-2">
-        {result !== null && (
-          <p data-testid="session-result" className="text-lg tabular-nums">
-            {result.answeredCount} 問に回答しました（正解 {result.correctCount} 問）
-          </p>
-        )}
-        {!completed && (
-          <p className="text-base text-ink-muted">
-            全 {session.actualCount} 問のうち {session.answeredCount} 問の時点で終了しました。回答済みの記録は保存されています。
-          </p>
-        )}
-        {error !== null && (
-          <p role="alert" className="text-incorrect">
-            {error}
-          </p>
-        )}
-      </div>
-      <HomeButton onExit={onExit} />
-    </CenteredMessage>
   );
 }

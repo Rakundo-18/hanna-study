@@ -88,6 +88,14 @@ export async function getAnswersBySession(db: AppDatabase, sessionId: string): P
   return db.getAllFromIndex('answers', 'sessionId', sessionId);
 }
 
+export async function getAnswersByQuestion(db: AppDatabase, questionId: string): Promise<AnswerRecord[]> {
+  return db.getAllFromIndex('answers', 'questionId', questionId);
+}
+
+export async function getQuestionState(db: AppDatabase, questionId: string): Promise<QuestionState | undefined> {
+  return db.get('questionStates', questionId);
+}
+
 export async function getAllQuestionStates(db: AppDatabase): Promise<QuestionState[]> {
   return db.getAll('questionStates');
 }

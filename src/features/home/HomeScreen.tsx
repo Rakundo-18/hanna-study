@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { describeSelection } from '../../components/labels';
+import { TabBar, type TabName } from '../../components/TabBar';
 import { CenteredMessage, SampleDataNotice, primaryButtonClass, secondaryButtonClass } from '../../components/ui';
 import { useAppContext } from '../../hooks/useAppContext';
 import { describeError } from '../../services/errors';
@@ -12,9 +13,10 @@ import type { HomeSummary } from '../../services/learning-service';
 export interface HomeScreenProps {
   readonly onOpenSession: (sessionId: string) => void;
   readonly onOpenSelection: () => void;
+  readonly onTab: (tab: TabName) => void;
 }
 
-export function HomeScreen({ onOpenSession, onOpenSelection }: HomeScreenProps) {
+export function HomeScreen({ onOpenSession, onOpenSelection, onTab }: HomeScreenProps) {
   const { index, learning } = useAppContext();
   const [summary, setSummary] = useState<HomeSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +65,8 @@ export function HomeScreen({ onOpenSession, onOpenSelection }: HomeScreenProps) 
   const active = summary.activeSession;
 
   return (
-    <main data-testid="home-screen" className="safe-px safe-pt safe-pb mx-auto flex min-h-dvh max-w-xl flex-col gap-8">
+    <div className="flex min-h-dvh flex-col">
+    <main data-testid="home-screen" className="safe-px safe-pt mx-auto flex w-full max-w-xl flex-1 flex-col gap-8">
       <header className="flex flex-col gap-3 pt-10">
         <h1 className="text-3xl font-bold tracking-wide">OneQuestion</h1>
         <p data-testid="home-stats" className="text-base text-ink-muted tabular-nums">
@@ -123,5 +126,7 @@ export function HomeScreen({ onOpenSession, onOpenSelection }: HomeScreenProps) 
         )}
       </section>
     </main>
+    <TabBar current="home" onSelect={onTab} />
+    </div>
   );
 }

@@ -7,6 +7,10 @@ import { CenteredMessage, primaryButtonClass } from '../components/ui';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { LearningScreen } from '../features/learning/LearningScreen';
 import { SelectionScreen } from '../features/selection/SelectionScreen';
+import { CategoryStatsScreen } from '../features/stats/CategoryStatsScreen';
+import { QuestionHistoryScreen } from '../features/stats/QuestionHistoryScreen';
+import { StatsScreen } from '../features/stats/StatsScreen';
+import type { TabName } from '../components/TabBar';
 import { AppContext } from '../hooks/useAppContext';
 import { bootstrapApp, type AppContextValue } from '../services/bootstrap';
 import { DatasetInvalidError, describeError } from '../services/errors';
@@ -65,13 +69,33 @@ function Screens() {
   const route = useRoute();
   const goHome = () => navigate({ name: 'home' });
   const openSession = (sessionId: string) => navigate({ name: 'learn', sessionId });
+  const onTab = (tab: TabName) => navigate({ name: tab });
   switch (route.name) {
     case 'home':
-      return <HomeScreen onOpenSession={openSession} onOpenSelection={() => navigate({ name: 'select' })} />;
+      return <HomeScreen onOpenSession={openSession} onOpenSelection={() => navigate({ name: 'select' })} onTab={onTab} />;
+    case 'stats':
+      return (
+        <StatsScreen
+          onTab={onTab}
+          onOpenCategories={() => navigate({ name: 'statsCategories' })}
+          onOpenQuestions={() => navigate({ name: 'statsQuestions' })}
+        />
+      );
+    case 'statsCategories':
+      return <CategoryStatsScreen onBack={() => navigate({ name: 'stats' })} />;
+    case 'statsQuestions':
+      return (
+        <QuestionHistoryScreen
+          key={route.questionId ?? 'list'}
+          {...(route.questionId !== undefined ? { questionId: route.questionId } : {})}
+          onOpenQuestion={(questionId) => navigate({ name: 'statsQuestions', questionId })}
+          onBack={() => navigate(route.questionId === undefined ? { name: 'stats' } : { name: 'statsQuestions' })}
+        />
+      );
     case 'select':
       return <SelectionScreen onStarted={openSession} onBack={goHome} />;
     case 'learn':
-      return <LearningScreen key={route.sessionId} sessionId={route.sessionId} onExit={goHome} />;
+      return <LearningScreen key={route.sessionId} sessionId={route.sessionId} onExit={goHome} onOpenSession={openSession} />;
   }
 }
 

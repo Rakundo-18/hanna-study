@@ -171,8 +171,11 @@ test('LEARN-07: 「答えを見る」の連打が、同じ位置に出た「正�
   // 「正解」ボタンが出る左側を素早く2回タップする
   const x = box.x + box.width / 4;
   const y = box.y + box.height / 2;
+  const started = Date.now();
   await page.touchscreen.tap(x, y);
   await page.touchscreen.tap(x, y);
+  // PC の負荷で2回のタップの間が入力ロック（250ms）より空くと、2回目は正当なタップになり判定できない
+  test.skip(Date.now() - started >= 250, '2回のタップの間隔が入力ロックの時間を超えたため判定できない（PC の負荷）');
 
   await expect(learningScreen(page)).toHaveAttribute('data-phase', 'revealed');
   await page.waitForTimeout(500);

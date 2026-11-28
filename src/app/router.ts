@@ -7,11 +7,19 @@ import { useSyncExternalStore } from 'react';
 export type Route =
   | { readonly name: 'home' }
   | { readonly name: 'select' }
-  | { readonly name: 'learn'; readonly sessionId: string };
+  | { readonly name: 'learn'; readonly sessionId: string }
+  | { readonly name: 'stats' }
+  | { readonly name: 'statsCategories' }
+  | { readonly name: 'statsQuestions'; readonly questionId?: string };
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '');
   if (path === '/select') return { name: 'select' };
+  if (path === '/stats') return { name: 'stats' };
+  if (path === '/stats/categories') return { name: 'statsCategories' };
+  if (path === '/stats/questions') return { name: 'statsQuestions' };
+  const question = /^\/stats\/questions\/([^/]+)$/.exec(path);
+  if (question?.[1] !== undefined) return { name: 'statsQuestions', questionId: decodeURIComponent(question[1]) };
   const learn = /^\/learn\/([^/]+)$/.exec(path);
   if (learn?.[1] !== undefined) {
     return { name: 'learn', sessionId: decodeURIComponent(learn[1]) };
@@ -27,6 +35,12 @@ export function routeToHash(route: Route): string {
       return '#/select';
     case 'learn':
       return `#/learn/${encodeURIComponent(route.sessionId)}`;
+    case 'stats':
+      return '#/stats';
+    case 'statsCategories':
+      return '#/stats/categories';
+    case 'statsQuestions':
+      return route.questionId === undefined ? '#/stats/questions' : `#/stats/questions/${encodeURIComponent(route.questionId)}`;
   }
 }
 
