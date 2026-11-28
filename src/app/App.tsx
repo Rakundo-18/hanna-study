@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { CenteredMessage, primaryButtonClass } from '../components/ui';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { LearningScreen } from '../features/learning/LearningScreen';
+import { SelectionScreen } from '../features/selection/SelectionScreen';
 import { AppContext } from '../hooks/useAppContext';
 import { bootstrapApp, type AppContextValue } from '../services/bootstrap';
 import { DatasetInvalidError, describeError } from '../services/errors';
@@ -63,9 +64,12 @@ export function App() {
 function Screens() {
   const route = useRoute();
   const goHome = () => navigate({ name: 'home' });
+  const openSession = (sessionId: string) => navigate({ name: 'learn', sessionId });
   switch (route.name) {
     case 'home':
-      return <HomeScreen onOpenSession={(sessionId) => navigate({ name: 'learn', sessionId })} />;
+      return <HomeScreen onOpenSession={openSession} onOpenSelection={() => navigate({ name: 'select' })} />;
+    case 'select':
+      return <SelectionScreen onStarted={openSession} onBack={goHome} />;
     case 'learn':
       return <LearningScreen key={route.sessionId} sessionId={route.sessionId} onExit={goHome} />;
   }

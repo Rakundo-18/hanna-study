@@ -2,12 +2,17 @@
  * 結合テストの共通部品。fake-indexeddb で IndexedDB を再現する（testing/test-strategy.md）。
  */
 import 'fake-indexeddb/auto';
-import type { AlgorithmConfig } from '../../src/algorithms/config';
+import { algorithmConfig, type AlgorithmConfig } from '../../src/algorithms/config';
 import { createDatabaseConnection } from '../../src/database/connection';
 import { buildQuestionIndex } from '../../src/questions/question-index';
 import { createLearningService, type LearningService } from '../../src/services/learning-service';
-import type { Confidence, Session } from '../../src/types/learning';
+import type { Confidence, SelectionSettings, Session } from '../../src/types/learning';
 import type { Question, QuestionDataset } from '../../src/types/question';
+
+/** 出題設定（既定: 総合おまかせ・全問題） */
+export function selection(count: number, overrides: Partial<SelectionSettings> = {}): SelectionSettings {
+  return { mode: 'mix', count, scope: { type: 'all' }, ...overrides };
+}
 
 let dbCounter = 0;
 export function uniqueDbName(): string {
@@ -60,11 +65,13 @@ export function createHarness(options: {
   const connection = createDatabaseConnection(dbName);
   const index = buildQuestionIndex(options.dataset);
   const clock = options.clock ?? new TestClock();
+  let seed = 1;
   const learning = createLearningService({
     connection,
     index,
-    config: options.config ?? { paramsVersion: 1 },
+    config: options.config ?? algorithmConfig,
     clock: clock.now,
+    seed: () => seed++,
   });
   return { dbName, learning, clock, index, db: () => connection.get(), close: () => connection.close() };
 }

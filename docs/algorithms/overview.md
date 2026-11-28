@@ -38,15 +38,16 @@
 - パラメータはすべて `src/algorithms/config.ts` の1オブジェクトに集約し、`paramsVersion` を持たせる。
   `paramsVersion` が DB に記録された値と違えば、起動時に全問題状態を回答記録から再計算する。
 
-## 実装状況（2026-11-28, Phase 1）
+## 実装状況
 
 | モデル | 状況 |
 |---|---|
-| 問題状態の畳み込み `reduceState` / 再計算 `rebuildStates` | IMPLEMENTED（`src/algorithms/state.ts`）。回数の集計のみ（paramsVersion 1） |
-| confidence / forgetting / mastery / question-selection | Phase 2 |
-| 出題 | **暫定の選び方**（`src/algorithms/interim-selection.ts`。未回答をデータの順 → 最終回答が古い順。乱数なし）。C-406 を満たさないため Phase 2 で置き換える（K-07） |
+| confidence / forgetting / mastery / question-selection | IMPLEMENTED (PROPOSED)（2026-11-28, Phase 2）。`src/algorithms/` の confidence・scheduling・study-day・mastery・weakness・selection |
+| 問題状態の畳み込み `reduceState` / 再計算 `rebuildStates` | IMPLEMENTED（`state.ts`）。paramsVersion 2 |
+| 出題 | `selectQuestions`（`selectionStrategy: "bucket-weighted-v1"`）。Phase 1 の暫定の選び方（`interim-v1`）は 2026-11-28 に削除（K-07 解決） |
 
-`paramsVersion` の起動時チェックと全状態の再計算は Phase 1 で実装済み（`src/services/maintenance.ts`）。Phase 2 で式を追加したら `paramsVersion` を 2 にすれば、既存の回答記録から新しい状態が作られる。
+- `paramsVersion` を 1 → 2 に上げた。起動時に、Phase 1 の回答記録から復習間隔・習得判定つきの状態が作り直される（DB-05）
+- 数値はすべて提案のまま（U-02〜U-04）。実データで調整するときは下の手順で `paramsVersion` を上げる
 
 ## パラメータを変えるとき
 

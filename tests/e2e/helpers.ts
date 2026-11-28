@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
-import type { AnswerRecord, Confidence } from '../../src/types/learning';
+import type { AnswerRecord, Confidence, Session } from '../../src/types/learning';
 import type { QuestionDataset } from '../../src/types/question';
 
 /** E2E は常に開発用サンプルで動かす（playwright.config.ts の VITE_USE_DEV_SAMPLE） */
@@ -37,13 +37,17 @@ export async function startLearning(page: Page): Promise<void> {
 /** 現在の問題に「答えを見る → 正誤 → 自信度」で回答し、次の問題（または終了画面）を待つ */
 export async function answerCurrent(
   page: Page,
-  { correct = true, confidence = 'high' }: { correct?: boolean; confidence?: Confidence } = {},
+  {
+    correct = true,
+    confidence = 'high',
+    total = SESSION_SIZE,
+  }: { correct?: boolean; confidence?: Confidence; total?: number } = {},
 ): Promise<void> {
   const position = Number(await learningScreen(page).getAttribute('data-position'));
   await page.getByTestId('reveal-button').tap();
   await page.getByTestId(correct ? 'judge-correct' : 'judge-incorrect').tap();
   await page.getByTestId(`confidence-${confidence}`).tap();
-  if (position + 1 < SESSION_SIZE) {
+  if (position + 1 < total) {
     await expect(learningScreen(page)).toHaveAttribute('data-position', String(position + 1));
   } else {
     await expect(page.getByTestId('session-ended')).toBeVisible();
@@ -69,6 +73,38 @@ export async function storedAnswers(page: Page): Promise<AnswerRecord[]> {
       }),
     DB_NAME,
   );
+}
+
+/** 端末内のセッションを直接読む（新しい順） */
+export async function storedSessions(page: Page): Promise<Session[]> {
+  const sessions = await page.evaluate(
+    (name) =>
+      new Promise<Session[]>((resolvePromise, reject) => {
+        const request = indexedDB.open(name);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const getAll = db.transaction('sessions', 'readonly').objectStore('sessions').getAll();
+          getAll.onsuccess = () => {
+            resolvePromise(getAll.result as Session[]);
+            db.close();
+          };
+          getAll.onerror = () => reject(getAll.error);
+        };
+      }),
+    DB_NAME,
+  );
+  return sessions.sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
+}
+
+/** 出題設定画面で範囲（1つの軸の値）を選んで始める */
+export async function startWithScope(page: Page, axis: string, values: readonly string[]): Promise<void> {
+  await page.goto('/');
+  await page.getByTestId('open-selection').tap();
+  await page.getByTestId(`scope-axis-${axis}`).tap();
+  for (const value of values) await page.locator(`[data-testid="scope-value"][data-value="${value}"]`).tap();
+  await page.getByTestId('selection-start').tap();
+  await expect(learningScreen(page)).toHaveAttribute('data-phase', 'question');
 }
 
 /** 要素の中心を指で素早くタップする（連打の再現用。Playwright の待機を挟まない） */

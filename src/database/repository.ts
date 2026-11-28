@@ -141,6 +141,14 @@ export async function putSessions(db: AppDatabase, sessions: readonly Session[])
   });
 }
 
+export async function getSetting(db: AppDatabase, key: string): Promise<unknown> {
+  return (await db.get('settings', key))?.value;
+}
+
+export async function putSetting(db: AppDatabase, key: string, value: unknown): Promise<void> {
+  await db.put('settings', { key, value });
+}
+
 export async function getMeta(db: AppDatabase, key: string): Promise<unknown> {
   return (await db.get('meta', key))?.value;
 }

@@ -44,8 +44,13 @@
 | `gradeTable` | 上表 | (isCorrect, confidence) → grade |
 | `passGrade` | 3 | これ以上を想起成功とみなす |
 
+## 実装（2026-11-28, IMPLEMENTED (PROPOSED)）
+
+`src/algorithms/confidence.ts`（`gradeOf`・`scoreOf`）。表は `config.ts` の `confidence.gradeTable`、`maxGrade`（5）。
+
 ## 変更履歴
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
 | 2026-11-28 | 初版（PROPOSED） | Phase 0 |
+| 2026-11-28 | 実装 | Phase 2。数値は変更なし |

@@ -4,10 +4,14 @@
  */
 import { useSyncExternalStore } from 'react';
 
-export type Route = { readonly name: 'home' } | { readonly name: 'learn'; readonly sessionId: string };
+export type Route =
+  | { readonly name: 'home' }
+  | { readonly name: 'select' }
+  | { readonly name: 'learn'; readonly sessionId: string };
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '');
+  if (path === '/select') return { name: 'select' };
   const learn = /^\/learn\/([^/]+)$/.exec(path);
   if (learn?.[1] !== undefined) {
     return { name: 'learn', sessionId: decodeURIComponent(learn[1]) };
@@ -19,6 +23,8 @@ export function routeToHash(route: Route): string {
   switch (route.name) {
     case 'home':
       return '#/';
+    case 'select':
+      return '#/select';
     case 'learn':
       return `#/learn/${encodeURIComponent(route.sessionId)}`;
   }

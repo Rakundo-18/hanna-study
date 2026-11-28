@@ -11,7 +11,9 @@ import {
   sample,
   sampleQuestion,
   startLearning,
+  startWithScope,
   storedAnswers,
+  storedSessions,
 } from './helpers';
 
 test('ホームに開発用サンプルであることを表示し、1タップで学習を始められる', async ({ page }) => {
@@ -39,7 +41,8 @@ test('LEARN-03: 解説があれば表示し、なければ解説欄を出さな�
   await startLearning(page);
   let checkedWith = false;
   let checkedWithout = false;
-  for (let i = 0; i < 4 && !(checkedWith && checkedWithout); i += 1) {
+  // 出題順は無作為。サンプル16問中、解説ありは7問・なしは9問なので、10問のうちに両方が必ず出る
+  for (let i = 0; i < SESSION_SIZE; i += 1) {
     const question = sampleQuestion(await currentQuestionId(page));
     await page.getByTestId('reveal-button').tap();
     if (question.explanation === undefined) {
@@ -49,6 +52,7 @@ test('LEARN-03: 解説があれば表示し、なければ解説欄を出さな�
       await expect(page.getByTestId('explanation')).toContainText(question.explanation.split('\n')[0] ?? '');
       checkedWith = true;
     }
+    if (checkedWith && checkedWithout) break;
     await page.getByTestId('judge-correct').tap();
     await page.getByTestId('confidence-high').tap();
     await expect(learningScreen(page)).toHaveAttribute('data-position', String(i + 1));
@@ -57,12 +61,14 @@ test('LEARN-03: 解説があれば表示し、なければ解説欄を出さな�
 });
 
 test('LEARN-11: 別の問題を前提にした問題は、参照先の問題文と答えを添えて表示する（C-110）', async ({ page }) => {
-  await startLearning(page);
-  for (let i = 0; i < SESSION_SIZE; i += 1) {
+  // 参照のある問題（sample-016）を必ず含むよう、出題範囲を「サンプル・地理」にする
+  const scoped = sample.questions.filter((q) => q.categories?.['分野'] === 'サンプル・地理');
+  await startWithScope(page, '分野', ['サンプル・地理']);
+  for (let i = 0; i < scoped.length; i += 1) {
     const question = sampleQuestion(await currentQuestionId(page));
     if (question.references === undefined) {
       await expect(page.getByTestId('question-references')).toHaveCount(0);
-      await answerCurrent(page);
+      await answerCurrent(page, { total: scoped.length });
       continue;
     }
     const blocks = page.getByTestId('question-reference');
@@ -194,7 +200,7 @@ test('DB-01: 再読み込み後も履歴が残り、中断した学習を続き�
   await expect(page.getByTestId('progress')).toHaveText(`3 / ${SESSION_SIZE}`);
 });
 
-test('最後の問題まで回答すると終了画面になり、次の学習では未回答の問題から出る', async ({ page }) => {
+test('最後の問題まで回答すると終了画面になり、次の学習には間違えた問題と未学習の問題が入る', async ({ page }) => {
   await startLearning(page);
   const answeredIds: string[] = [];
   for (let i = 0; i < SESSION_SIZE; i += 1) {
@@ -212,7 +218,47 @@ test('最後の問題まで回答すると終了画面になり、次の学習�
 
   await page.getByTestId('start-button').tap();
   await expect(learningScreen(page)).toHaveAttribute('data-phase', 'question');
-  expect(answeredIds).not.toContain(await currentQuestionId(page));
+  // 自信ありで間違えた5問は苦手、残りの6問は未学習として選ばれる（C-404, C-408）
+  const [next] = await storedSessions(page);
+  const wrong = answeredIds.filter((_, i) => i % 2 === 1);
+  const buckets = new Map(next?.items.map((item) => [item.questionId, item.bucket]));
+  for (const id of wrong) expect(buckets.get(id)).toBe('weak');
+  expect([...buckets.values()].filter((bucket) => bucket === 'new')).toHaveLength(SESSION_SIZE - wrong.length);
+});
+
+test('出題設定: モード・出題数・範囲を選んで始められ、前回の設定として残る（C-604, C-409）', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('last-selection')).toHaveText('総合おまかせ ・ 10問 ・ すべての問題');
+  await page.getByTestId('open-selection').tap();
+  await expect(page.getByTestId('selection-target')).toHaveText(`対象 ${sample.questions.length} 問 → 10 問出題`);
+
+  await page.getByTestId('mode-weak').tap();
+  await page.getByTestId('count-20').tap();
+  await page.getByTestId('scope-axis-分野').tap();
+  await expect(page.getByTestId('selection-target')).toHaveText('分野を1つ以上選んでください');
+  await expect(page.getByTestId('selection-start')).toBeDisabled();
+  // カテゴリーのない問題は「未分類」として選べる（U-11 の提案）
+  await expect(page.getByTestId('scope-uncategorized')).toContainText('未分類');
+
+  const science = sample.questions.filter((q) => q.categories?.['分野'] === 'サンプル・理科');
+  await page.locator('[data-testid="scope-value"][data-value="サンプル・理科"]').tap();
+  await expect(page.getByTestId('selection-target')).toHaveText(`対象が ${science.length} 問のため ${science.length} 問出題します`);
+  await expect(page.getByTestId('selection-breakdown')).toHaveText(`内訳の目安: 未学習 ${science.length}`);
+
+  await page.getByTestId('selection-start').tap();
+  await expect(learningScreen(page)).toHaveAttribute('data-phase', 'question');
+  await expect(page.getByTestId('progress')).toHaveText(`1 / ${science.length}`);
+  expect(science.map((q) => q.id)).toContain(await currentQuestionId(page));
+  const [session] = await storedSessions(page);
+  expect(session).toMatchObject({
+    mode: 'weak',
+    requestedCount: 20,
+    actualCount: science.length,
+    scope: { type: 'categories', axis: '分野', values: ['サンプル・理科'] },
+  });
+
+  await page.getByTestId('interrupt-button').tap();
+  await expect(page.getByTestId('last-selection')).toHaveText('苦手克服 ・ 20問 ・ 分野: サンプル・理科');
 });
 
 test('iPad の縦横で横スクロールが出ず、学習中の主要ボタンは高さ 64px 以上', async ({ page }) => {

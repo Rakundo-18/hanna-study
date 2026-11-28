@@ -1,19 +1,20 @@
 /**
- * ホーム画面（Phase 1 は最小限: docs/development/tasks.md 1-9）。
- * 主要操作は画面下部に置く（ui-ux-guidelines.md）。学習開始まで1タップ。
+ * ホーム画面（screen-design.md「1. ホーム」）。主要操作は画面下部に置く（ui-ux-guidelines.md）。
+ * 学習開始まで最短1タップ（前回の設定で開始）。設定を変えるときは出題設定画面へ。
  */
 import { useEffect, useState } from 'react';
+import { describeSelection } from '../../components/labels';
 import { CenteredMessage, SampleDataNotice, primaryButtonClass, secondaryButtonClass } from '../../components/ui';
-import { appConfig } from '../../config/app';
 import { useAppContext } from '../../hooks/useAppContext';
 import { describeError } from '../../services/errors';
 import type { HomeSummary } from '../../services/learning-service';
 
 export interface HomeScreenProps {
   readonly onOpenSession: (sessionId: string) => void;
+  readonly onOpenSelection: () => void;
 }
 
-export function HomeScreen({ onOpenSession }: HomeScreenProps) {
+export function HomeScreen({ onOpenSession, onOpenSelection }: HomeScreenProps) {
   const { index, learning } = useAppContext();
   const [summary, setSummary] = useState<HomeSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,39 +35,40 @@ export function HomeScreen({ onOpenSession }: HomeScreenProps) {
     };
   }, [learning]);
 
+  if (summary === null) {
+    return error === null ? (
+      <CenteredMessage title="読み込み中…" />
+    ) : (
+      <CenteredMessage title="読み込めませんでした">
+        <p role="alert" className="text-incorrect">
+          {error}
+        </p>
+      </CenteredMessage>
+    );
+  }
+
   const start = async () => {
     if (starting) return;
     setStarting(true);
     setError(null);
     try {
-      const session = await learning.startSession({ count: appConfig.defaultQuestionCount });
+      const session = await learning.startSession(summary.lastSelection);
       onOpenSession(session.id);
     } catch (reason) {
-      setError(describeError(reason));
+      setError(`${describeError(reason)}。「設定を変えて始める」から出題範囲を確かめてください。`);
       setStarting(false);
     }
   };
 
-  if (summary === null && error === null) {
-    return <CenteredMessage title="読み込み中…" />;
-  }
-
-  const questionCount = index.dataset.questions.length;
-  const plannedCount = Math.min(appConfig.defaultQuestionCount, questionCount);
-  const active = summary?.activeSession ?? null;
+  const active = summary.activeSession;
 
   return (
-    <main
-      data-testid="home-screen"
-      className="safe-px safe-pt safe-pb mx-auto flex min-h-dvh max-w-xl flex-col gap-8"
-    >
+    <main data-testid="home-screen" className="safe-px safe-pt safe-pb mx-auto flex min-h-dvh max-w-xl flex-col gap-8">
       <header className="flex flex-col gap-3 pt-10">
         <h1 className="text-3xl font-bold tracking-wide">OneQuestion</h1>
-        {summary !== null && (
-          <p data-testid="home-stats" className="text-base text-ink-muted tabular-nums">
-            問題 {questionCount} 問 ・ 回答記録 {summary.answerCount} 件
-          </p>
-        )}
+        <p data-testid="home-stats" className="text-base text-ink-muted tabular-nums">
+          問題 {index.dataset.questions.length} 問 ・ 回答記録 {summary.answerCount} 件
+        </p>
         {index.isSample && <SampleDataNotice />}
       </header>
 
@@ -89,19 +91,31 @@ export function HomeScreen({ onOpenSession }: HomeScreenProps) {
           </button>
         )}
 
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            data-testid="start-button"
+            className={active === null ? primaryButtonClass : secondaryButtonClass}
+            disabled={starting}
+            onClick={start}
+          >
+            {active === null ? '学習を始める' : '新しく始める'}
+          </button>
+          <p data-testid="last-selection" className="text-center text-sm text-ink-muted">
+            {describeSelection(summary.lastSelection)}
+          </p>
+        </div>
+
         <button
           type="button"
-          data-testid="start-button"
-          className={active === null ? primaryButtonClass : secondaryButtonClass}
+          data-testid="open-selection"
+          className={secondaryButtonClass}
           disabled={starting}
-          onClick={start}
+          onClick={onOpenSelection}
         >
-          {active === null ? '学習を始める' : '新しく始める'}
+          設定を変えて始める
         </button>
 
-        <p className="text-sm leading-relaxed text-ink-muted">
-          {plannedCount} 問・全問題（暫定の出題順: 未回答の問題 → 前回の回答が古い問題）
-        </p>
         {active !== null && (
           <p className="text-sm leading-relaxed text-ink-muted">
             新しく始めると、中断中の学習は終了します。回答済みの記録は残ります。

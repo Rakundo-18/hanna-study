@@ -53,8 +53,8 @@
 
 回答記録から再計算できる。直接編集しない。
 
-**実装状況（2026-11-28, paramsVersion 1）:** `questionId` / `attempts` / `correctCount` / `correctStreak` / `confidentErrors` / `firstAnsweredAt` / `lastAnsweredAt` / `mastery`（常に `"learning"`）/ `paramsVersion` のみ。
-`lapses` / `recent` / `reps` / `ease` / `intervalDays` / `dueAt` / `masteredAt` は Phase 2 で追加し、`paramsVersion` を上げて回答記録から作り直す（ADR-0003）。
+**実装状況:** Phase 1（paramsVersion 1）は回数の集計のみだった。**2026-11-28 の Phase 2（paramsVersion 2）で下表のすべての項目を実装**し、起動時に回答記録から作り直す（ADR-0003, DB-05）。
+`recent` は新しい順。`masteredAt` は学習中に戻っても残す。計算は `src/algorithms/state.ts`。
 
 | フィールド | 型 | 説明 |
 |---|---|---|
@@ -78,14 +78,15 @@
 | `id` | string | セッション ID |
 | `mode` | string | 出題モード |
 | `requestedCount` / `actualCount` | number | 要求数・実際の出題数 |
-| `scope` | `{ type: "all" } ｜ { type: "categories", categories: string[] }` | 出題範囲 |
+| `scope` | `{ type: "all" } ｜ { type: "categories", axis: string, values: string[], includeUncategorized?: true }` | 出題範囲。カテゴリーは1つの軸の中で複数の値を選ぶ（2026-11-28 変更。PROPOSED: U-20）。`includeUncategorized` はその軸の値がない問題を含める（U-11） |
 | `items` | `{questionId, bucket}[]` | 出題順（中断再開用） |
 | `answeredCount` | number | 回答済み数 |
 | `status` | `"active"｜"completed"｜"abandoned"` | |
 | `startedAt` / `endedAt` | string | `endedAt` は完了・終了扱いにした日時 |
 | `updatedAt` | string | 最後に回答（または状態を変更）した日時。中断セッションの期限判定に使う（PROPOSED, 2026-11-28 追加） |
 | `datasetVersion` / `paramsVersion` | | |
-| `selectionStrategy` | string | 出題の選び方の識別子。Phase 1 は `"interim-v1"`（暫定）（PROPOSED, 2026-11-28 追加） |
+| `selectionStrategy` | string | 出題の選び方の識別子。Phase 1 は `"interim-v1"`（暫定）、Phase 2 からは `"bucket-weighted-v1"`（PROPOSED, 2026-11-28 追加） |
+| `selectionSeed` | number? | 出題の抽出に使った乱数の種。同じ状態・同じ種なら同じ出題を再現できる（PROPOSED, 2026-11-28 追加） |
 
 中断セッションの終了扱い（PROPOSED: U-12）: 最後の回答から24時間たったもの、問題データの版が変わったもの、新しいセッションを始めたときの進行中のものを `abandoned` にする。回答記録は消えない。
 
@@ -93,9 +94,12 @@
 
 `{ key, value }` 形式。例: `lastSelection`（前回の モード・出題数・範囲）、`persistRequested`。
 
+- `lastSelection`（2026-11-28 実装）: `{ mode, count, scope }`。セッションを始めるたびに保存する。読み込むときに今の問題データと照らし、消えたカテゴリーや選択肢にない出題数は既定値（総合おまかせ・10問・すべて）に戻す（`src/services/scope.ts`）
+
 ## 変更履歴
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
 | 2026-11-28 | 初版（PROPOSED） | Phase 0 |
 | 2026-11-28 | Session に `updatedAt`・`selectionStrategy` を追加。QuestionState の Phase 1 の実装範囲を明記 | Phase 1 実装。中断セッションの期限判定と、暫定の出題で記録した回答を後から区別するため |
+| 2026-11-28 | QuestionState の全項目を実装（paramsVersion 2）。Session の `scope` を軸つきに変更、`selectionSeed` を追加。settings の `lastSelection` を実装 | Phase 2 実装。カテゴリーが複数の軸になった（ADR-0006）。保存済みの Phase 1 のセッションはすべて `{ type: "all" }` なので移行は不要 |

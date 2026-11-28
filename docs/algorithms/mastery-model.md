@@ -44,8 +44,14 @@
 | `minHighCount` | 2 | グレード5の最低件数 |
 | `minDistinctStudyDays` | 2 | 異なる学習日の最低数 |
 
+## 実装（2026-11-28, IMPLEMENTED (PROPOSED)）
+
+`src/algorithms/mastery.ts`（`evaluateMastery`）。回答のたびに直近 3 件で判定し直す（昇格と降格は同じ判定）。
+「自信あり」は `highGrade`（5）で判定する。`masteredAt` は学習中から習得済みに変わった回答の日時で、学習中に戻っても消さない。
+
 ## 変更履歴
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
 | 2026-11-28 | 初版（PROPOSED） | Phase 0 |
+| 2026-11-28 | 実装。パラメータに `highGrade`（5）を追加 | Phase 2。基準は変更なし |

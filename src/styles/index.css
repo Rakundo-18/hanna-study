@@ -9,6 +9,8 @@
   --color-rule: #dad6cc;
   --color-accent: #2f5d8a;
   --color-accent-strong: #234a70;
+  /* 選択中の項目の下地（出題設定のモード・出題数・範囲） */
+  --color-accent-soft: #eaf0f6;
   --color-correct: #2e7d5b;
   --color-incorrect: #b4443a;
 

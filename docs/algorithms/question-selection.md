@@ -114,8 +114,22 @@ W = weakness, F = forgetting。すべての重みに下限 0.05 を設け、ど�
 
 `testing/test-cases.md` の ALG-* を参照。乱数を固定した決定的テストと、多数回試行して配分の偏りを確かめる統計的テストの両方を行う。
 
+## 実装（2026-11-28, IMPLEMENTED (PROPOSED)）
+
+`src/algorithms/selection.ts`（`selectQuestions`・`previewSelection`・`allocate`）、`weakness.ts`。式・配分・重みは上の表のまま。実装で決めた細部:
+
+- 重みは `config.ts` に「均等」「W と F の一次式」「min(期限超過率, 5)²」の3種類で表す
+- 手順3（足りないときの全候補からの抽出）の重みは `fallbackWeight`（mix / weak はそのモードの weak 重み、review は F）
+- 端数・配り直しは「切り捨て → 割合の大きい順に1ずつ」。同じ割合なら表の順（weak → due → new → mastered → upcoming）
+- 新規問題の出し方（U-02）は `newQuestionOrder`。初期値は `random`（均等な無作為抽出）。`dataOrder` にするとデータの順に出す
+- 先頭3問の入れ替えは、weak / new 以外の問題が選ばれているときだけ行う
+- 乱数の種はセッションに `selectionSeed` として記録する（同じ状態・同じ種なら同じ出題を再現できる）
+- 出題設定画面の「内訳の目安」は手順1〜3の枠の計算だけを行う `previewSelection`
+- 性能（ALG-16）: 5,000問から100問を選ぶのに、暖機後で 7〜17ms（2026-11-28、PC の負荷が高い状態で計測）
+
 ## 変更履歴
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
 | 2026-11-28 | 初版（PROPOSED） | Phase 0 |
+| 2026-11-28 | 実装。fallbackWeight・newQuestionOrder・selectionSeed を追加 | Phase 2。配分・重み・閾値は変更なし |

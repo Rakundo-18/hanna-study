@@ -68,8 +68,21 @@ overdueRatio = t / S     … 1 を超えると期限切れ
 | `fuzzRatio` / `fuzzMinDays` | 0.05 / 3 | |
 | `targetRetention` | 0.9 | 忘れかけ度の基準 |
 
+## 実装（2026-11-28, IMPLEMENTED (PROPOSED)）
+
+`src/algorithms/scheduling.ts`（`nextSchedule`・`forgettingOf`）、`study-day.ts`（学習日）。式と数値は上のとおり。実装で決めた細部:
+
+- 「前回間隔 × ease」の ease は**更新前の値**（SM-2 の手順: 間隔を決めてから易しさ係数を更新する）
+- 揺らぎは「揺らぎを入れる → 180日で頭打ち」の順。揺らぎに使う一様な値は**回答記録の ID から決める**（FNV-1a ハッシュ: `hash.ts`）。乱数にすると、回答記録から状態を作り直すたびに復習予定日時が変わってしまうため（ADR-0003 の「いつでも同じ状態を再現できる」を守る）
+- グレードの区分: passGrade（3）より上 = 想起成功、passGrade ちょうど = 低自信の正解、lapseMaxGrade（1）より上で passGrade 未満（2）= 1日に戻す、lapseMaxGrade 以下（0〜1）= 誤答
+- 学習日の区切りは端末のローカル時刻の午前4時（U-10 の提案のまま）。タイムゾーンは回答記録の `timezoneOffsetMin`
+- 間隔は小数のまま持つ（例: 7.5日）。予定日時は「回答日時 + 間隔」が属する学習日の始まり
+
+追加したパラメータ: `easeFormula`（0.1 / 0.08 / 0.02。SM-2 の式の定数）、`lapseMaxGrade`（1）、`minStabilityDays`（0.5。忘れかけ度の S の下限）。
+
 ## 変更履歴
 
 | 日付 | 変更 | 理由 |
 |---|---|---|
 | 2026-11-28 | 初版（PROPOSED） | Phase 0 |
+| 2026-11-28 | 実装。細部（ease の更新順、揺らぎの値を回答記録から決める、グレードの区分）を明記 | Phase 2。数値は変更なし |

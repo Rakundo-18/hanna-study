@@ -1,9 +1,9 @@
 /**
- * 学習のユースケース: セッション開始・回答の記録・進捗の取得。
- * 時刻はここで生成してアルゴリズムに渡す（algorithms は Date.now() を使わない）。
+ * 学習のユースケース: 出題設定・セッション開始・回答の記録・進捗の取得。
+ * 時刻と乱数はここで生成してアルゴリズムに渡す（algorithms は Date.now() / Math.random() を使わない）。
  */
 import type { AlgorithmConfig } from '../algorithms/config';
-import { INTERIM_SELECTION_STRATEGY, selectQuestionsInterim } from '../algorithms/interim-selection';
+import { SELECTION_STRATEGY, previewSelection, selectQuestions, type SelectionPreview } from '../algorithms/selection';
 import { reduceState } from '../algorithms/state';
 import { appConfig } from '../config/app';
 import type { DatabaseConnection } from '../database/connection';
@@ -15,20 +15,33 @@ import {
   getAnswersBySession,
   getSession,
   getSessionsByStatus,
+  getSetting,
   insertSession,
   putSessions,
+  putSetting,
 } from '../database/repository';
-import type { AppDatabase } from '../database/schema';
+import { SETTING_KEYS, type AppDatabase } from '../database/schema';
 import type { QuestionIndex } from '../questions/question-index';
-import { CONFIDENCE_LEVELS, type AnswerRecord, type Confidence, type Session } from '../types/learning';
+import {
+  CONFIDENCE_LEVELS,
+  type AnswerRecord,
+  type Confidence,
+  type QuestionState,
+  type SelectionSettings,
+  type Session,
+} from '../types/learning';
 import { createSessionId, createUuid } from '../utils/id';
+import { createSeed, createSeededRandom } from '../utils/random';
 import { AnswerOutOfOrderError, NoQuestionsError, SessionNotActiveError } from './errors';
+import { SELECTION_MODES, candidatesForScope, normalizeSelection } from './scope';
 
 export interface LearningServiceDeps {
   readonly connection: DatabaseConnection;
   readonly index: QuestionIndex;
   readonly config: AlgorithmConfig;
   readonly clock: () => Date;
+  /** 出題の乱数の種（テストで固定できるように差し替え可能） */
+  readonly seed?: () => number;
 }
 
 export interface RecordAnswerInput {
@@ -45,6 +58,8 @@ export interface HomeSummary {
   readonly answerCount: number;
   /** 中断中（続きから再開できる）のセッション */
   readonly activeSession: Session | null;
+  /** 前回の出題設定（なければ既定値） */
+  readonly lastSelection: SelectionSettings;
 }
 
 export interface SessionResult {
@@ -53,9 +68,18 @@ export interface SessionResult {
   readonly correctCount: number;
 }
 
+export interface SelectionPlan extends SelectionPreview {
+  /** 出題範囲に入る問題数 */
+  readonly targetCount: number;
+}
+
 export interface LearningService {
   getHomeSummary(): Promise<HomeSummary>;
-  startSession(options: { readonly count: number }): Promise<Session>;
+  /** 前回の出題設定（なければ既定値） */
+  getLastSelection(): Promise<SelectionSettings>;
+  /** 出題設定画面の「対象 N 問 → M 問出題」と内訳の目安 */
+  planSelection(settings: SelectionSettings): Promise<SelectionPlan>;
+  startSession(settings: SelectionSettings): Promise<Session>;
   getSession(sessionId: string): Promise<Session | undefined>;
   recordAnswer(input: RecordAnswerInput): Promise<Session>;
   getSessionResult(sessionId: string): Promise<SessionResult | undefined>;
@@ -88,36 +112,76 @@ export async function expireStaleSessions(db: AppDatabase, now: Date, datasetVer
   return stale.length;
 }
 
-export function createLearningService({ connection, index, config, clock }: LearningServiceDeps): LearningService {
+async function loadStates(db: AppDatabase): Promise<Map<string, QuestionState>> {
+  return new Map((await getAllQuestionStates(db)).map((state) => [state.questionId, state]));
+}
+
+function assertSettings(settings: SelectionSettings): void {
+  if (!SELECTION_MODES.includes(settings.mode)) throw new RangeError(`出題モードが不正です: ${String(settings.mode)}`);
+  if (!Number.isInteger(settings.count) || settings.count < 1) throw new RangeError(`出題数は 1 以上の整数にしてください: ${settings.count}`);
+}
+
+export function createLearningService({ connection, index, config, clock, seed = createSeed }: LearningServiceDeps): LearningService {
   const datasetVersion = index.dataset.version;
 
   return {
     async getHomeSummary() {
       const db = await connection.get();
       await expireStaleSessions(db, clock(), datasetVersion);
-      const [answerCount, actives] = await Promise.all([countAnswers(db), getSessionsByStatus(db, 'active')]);
+      const [answerCount, actives, lastSelection] = await Promise.all([
+        countAnswers(db),
+        getSessionsByStatus(db, 'active'),
+        getSetting(db, SETTING_KEYS.lastSelection),
+      ]);
       const activeSession = actives.reduce<Session | null>(
         (latest, session) => (latest === null || session.updatedAt > latest.updatedAt ? session : latest),
         null,
       );
-      return { answerCount, activeSession };
+      return { answerCount, activeSession, lastSelection: normalizeSelection(lastSelection, index) };
     },
 
-    async startSession({ count }) {
+    async getLastSelection() {
+      return normalizeSelection(await getSetting(await connection.get(), SETTING_KEYS.lastSelection), index);
+    },
+
+    async planSelection(settings) {
+      assertSettings(settings);
+      const db = await connection.get();
+      const candidates = candidatesForScope(index, settings.scope);
+      const preview = previewSelection({
+        candidates,
+        states: await loadStates(db),
+        mode: settings.mode,
+        count: settings.count,
+        now: clock(),
+        config,
+      });
+      return { ...preview, targetCount: candidates.length };
+    },
+
+    async startSession(settings) {
+      assertSettings(settings);
       const db = await connection.get();
       const now = clock();
       const at = now.toISOString();
-      const states = new Map((await getAllQuestionStates(db)).map((state) => [state.questionId, state]));
-      // 出題範囲（C-602）は Phase 2。Phase 1 は全問題
-      const selection = selectQuestionsInterim({ candidates: index.ids, states, count });
+      const selectionSeed = seed();
+      const selection = selectQuestions({
+        candidates: candidatesForScope(index, settings.scope),
+        states: await loadStates(db),
+        mode: settings.mode,
+        count: settings.count,
+        now,
+        rng: createSeededRandom(selectionSeed),
+        config,
+      });
       if (selection.actual === 0) throw new NoQuestionsError();
 
       const session: Session = {
         id: createSessionId(now),
-        mode: 'mix',
+        mode: settings.mode,
         requestedCount: selection.requested,
         actualCount: selection.actual,
-        scope: { type: 'all' },
+        scope: settings.scope,
         items: selection.items,
         answeredCount: 0,
         status: 'active',
@@ -125,10 +189,12 @@ export function createLearningService({ connection, index, config, clock }: Lear
         updatedAt: at,
         datasetVersion,
         paramsVersion: config.paramsVersion,
-        selectionStrategy: INTERIM_SELECTION_STRATEGY,
+        selectionStrategy: SELECTION_STRATEGY,
+        selectionSeed,
       };
       // 新しく始めたら、中断中のセッションは終了扱いにする（回答済みの記録はそのまま残る）
       await insertSession(db, session, (active) => endSession(active, 'abandoned', at));
+      await putSetting(db, SETTING_KEYS.lastSelection, settings);
       return session;
     },
 

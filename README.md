@@ -10,9 +10,9 @@ iPad Safari 向けの一問一答・適応型学習 Web アプリ（PWA）。
 
 ## 現在の状態
 
-**Phase 1（基本システム）の実装とテストが完了。** 学習の流れ（問題 → 答え → 正誤 → 自信度 → 保存 → 次へ）が動く。
-問題データ: 小6社会 歴史500問を取り込み済み（`data/questions/dataset.json`）。
-出題順は Phase 2 までの暫定。進捗は [docs/development/progress.md](docs/development/progress.md) を参照。
+**Phase 2（出題アルゴリズム）の実装とテストが完了。** 学習の流れに加え、3つの出題モード（総合おまかせ・苦手克服・忘却対策）、
+習得判定・間隔反復、出題設定画面（出題数・時代などのカテゴリーで範囲を選ぶ）が動く。数値は提案のままで、使いながら調整する。
+問題データ: 小6社会 歴史500問を取り込み済み（`data/questions/dataset.json`）。進捗は [docs/development/progress.md](docs/development/progress.md) を参照。
 
 ## 問題の追加方法
 

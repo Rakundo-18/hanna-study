@@ -45,6 +45,12 @@ export interface OneQuestionDBSchema extends DBSchema {
 
 export type AppDatabase = IDBPDatabase<OneQuestionDBSchema>;
 
+/** settings ストアのキー */
+export const SETTING_KEYS = {
+  /** 前回の出題設定（モード・出題数・範囲） */
+  lastSelection: 'lastSelection',
+} as const;
+
 /** meta ストアのキー */
 export const META_KEYS = {
   datasetId: 'datasetId',
