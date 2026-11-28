@@ -1,0 +1,23 @@
+# 依存・ビルド成果物
+node_modules/
+dist/
+dev-dist/
+coverage/
+
+# テスト出力
+test-results/
+playwright-report/
+blob-report/
+
+# 環境・ローカル設定
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# OS・エディタ
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
