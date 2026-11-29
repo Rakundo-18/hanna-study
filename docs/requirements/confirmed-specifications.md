@@ -116,7 +116,7 @@
 
 | ID | 仕様 | 確定日 | 出典 | 実装 |
 |---|---|---|---|---|
-| C-901 | Manifest・Service Worker・アイコン・起動画面・ホーム画面起動・オフライン対応 | 2026-11-28 | MP 12-1 | — |
+| C-901 | Manifest・Service Worker・アイコン・起動画面・ホーム画面起動・オフライン対応 | 2026-11-28 | MP 12-1 | IMPLEMENTED 2026-11-28（E2E でオフライン起動まで確認。実機確認は配信先が決まってから: U-15） |
 | C-902 | Safari で利用できない API を前提にしない | 2026-11-28 | MP 12-3 | — |
 | C-903 | 10画面（ホーム〜設定）を設計する | 2026-11-28 | MP 13-2 | — |
 | C-904 | 学習中は余計なメニューを出さない。学習開始までの操作を極力少なく | 2026-11-28 | MP 13-3 | IMPLEMENTED 2026-11-28（学習中は「中断」のみ） |
@@ -126,7 +126,7 @@
 
 | ID | 仕様 | 確定日 | 出典 | 実装 |
 |---|---|---|---|---|
-| C-951 | 初期候補: React / TypeScript / Vite / Tailwind CSS / IndexedDB / Service Worker / Manifest / Vitest / Playwright。互換性を確認し、必要なら改善してよい | 2026-11-28 | MP 14 | 一部 2026-11-28（PWA 関連は Phase 4） |
+| C-951 | 初期候補: React / TypeScript / Vite / Tailwind CSS / IndexedDB / Service Worker / Manifest / Vitest / Playwright。互換性を確認し、必要なら改善してよい | 2026-11-28 | MP 14 | IMPLEMENTED 2026-11-28（Service Worker は vite-plugin-pwa で生成: ADR-0007） |
 
 採用構成の詳細（PROPOSED）は `architecture/technical-stack.md` と ADR-0002。
 

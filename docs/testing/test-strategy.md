@@ -39,6 +39,7 @@ Playwright の WebKit は Safari と同じエンジンだが、Safari そのも�
 - E2E は本番ビルド（`vite build` → `vite preview`）に対して実行する。`VITE_USE_DEV_SAMPLE=true` を付けてビルドするため、本番の問題データがあっても常に開発用サンプルで動く（結果を安定させるため）。設定は `playwright.config.ts`
 - E2E の初回は `npx playwright install webkit` が必要
 - 制限時間は1テスト60秒（2026-11-28。PC の負荷が高いと既定の30秒を超えるため）。入力ロック（250ms）の連打テストは、2回のタップの間隔がロック時間を超えたときは判定できないとして飛ばす
+- PWA の E2E（`tests/e2e/pwa.spec.ts`）: 本番ビルドなので Service Worker が動く。オフラインは `context.setOffline(true)` で再現する。WebKit のエミュレーションは横向きで `device-width` が実機と違う（K-11）
 - 端末内の記録の確認には、テストから IndexedDB（`onequestion-dev-sample`）を直接読む（`tests/e2e/helpers.ts`）。アプリにテスト用の入口は作らない
 - 待ち時間: 画面の状態が変わった直後 250ms はボタンが無効になる（連打対策）。Playwright の `tap()` / `click()` はボタンが有効になるまで自動で待つ。連打の再現には `page.touchscreen.tap()` を待機なしで続けて呼ぶ
 

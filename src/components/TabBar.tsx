@@ -1,10 +1,11 @@
-/** 学習外の画面の下部タブ（screen-design.md「ナビゲーション」）。学習中は出さない（C-904）。設定タブは Phase 4〜5 */
-export type TabName = 'home' | 'stats';
+/** 学習外の画面の下部タブ（screen-design.md「ナビゲーション」）。学習中は出さない（C-904） */
+export type TabName = 'home' | 'stats' | 'settings';
 
 export function TabBar({ current, onSelect }: { readonly current: TabName; readonly onSelect: (tab: TabName) => void }) {
   const tabs: ReadonlyArray<{ readonly name: TabName; readonly label: string }> = [
     { name: 'home', label: 'ホーム' },
     { name: 'stats', label: '統計' },
+    { name: 'settings', label: '設定' },
   ];
   return (
     <nav className="safe-px safe-pb sticky bottom-0 border-t border-rule bg-paper pt-2" aria-label="画面の切り替え">

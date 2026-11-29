@@ -48,6 +48,13 @@
 - サイズ（Phase 1）: JS 254KB（gzip 80KB。大半は React）、CSS 12KB。開発用サンプルは別チャンク
 - 問題データ（500問）は別チャンクで 131KB（gzip 22KB）。起動時に読み込む（2026-11-28）
 
+### 導入状況（2026-11-28, Phase 4）
+
+- `vite-plugin-pwa` 2.0.0 を開発用の依存として導入（generateSW, registerType: 'prompt'）。登録と更新の検出は自前（`src/app/pwa.ts`・`src/services/app-update.ts`）で、**実行時の依存は増やしていない**（workbox-window は読み込まない: ADR-0007）
+- プリキャッシュ: 11 件・約 487KB（JS・CSS・HTML・問題データ・アイコン・manifest）。起動画面の画像（約 1.5MB）はキャッシュしない
+- アイコン・起動画面の PNG は `npm run generate:pwa-assets`（E2E 用の Playwright WebKit で SVG を描画）で作り、Git に入れる。画像処理の依存（sharp など）は入れない
+- `npm audit` で moderate 4件（workbox-build の glob・minimatch。ビルド時のみ: K-10）
+
 ### xlsx の読み込み（2026-11-28）
 
 問題ファイルの xlsx は、依存パッケージを使わず Node 標準の `zlib` で読む自作の処理（`scripts/lib/xlsx.ts`）で読む。取り込み時にだけ使い、アプリには含まれない。

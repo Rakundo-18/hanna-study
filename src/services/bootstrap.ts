@@ -11,6 +11,8 @@ import { DatasetInvalidError } from './errors';
 import { createLearningService, type LearningService } from './learning-service';
 import { reconcileOnStartup, type ReconcileReport } from './maintenance';
 import { createStatsService, type StatsService } from './stats-service';
+import { browserPlatformEnv, requestPersistence, type PlatformEnv } from './storage-status';
+import { createSystemService, type SystemService } from './system-service';
 
 export interface AppContextValue {
   readonly index: QuestionIndex;
@@ -18,11 +20,15 @@ export interface AppContextValue {
   readonly dbName: string;
   readonly learning: LearningService;
   readonly stats: StatsService;
+  readonly system: SystemService;
   readonly datasetWarnings: readonly ValidationIssue[];
   readonly report: ReconcileReport;
 }
 
-export async function bootstrapApp(events: ConnectionEvents = {}): Promise<AppContextValue> {
+export async function bootstrapApp(
+  events: ConnectionEvents = {},
+  platform: PlatformEnv = browserPlatformEnv(),
+): Promise<AppContextValue> {
   const { origin, raw } = await loadRawDataset();
   const result = validateDataset(raw);
   if (!result.ok) throw new DatasetInvalidError(result.errors);
@@ -41,12 +47,16 @@ export async function bootstrapApp(events: ConnectionEvents = {}): Promise<AppCo
   const clock = () => new Date();
   const report = await reconcileOnStartup(await connection.get(), index, algorithmConfig, clock());
 
+  // ブラウザによる削除を避けるため永続化を求める。結果は設定画面で見られる。起動は待たせない
+  void requestPersistence(platform);
+
   return {
     index,
     origin,
     dbName,
     learning: createLearningService({ connection, index, config: algorithmConfig, clock }),
     stats: createStatsService({ connection, index, config: algorithmConfig, clock }),
+    system: createSystemService({ connection, index, origin, platform }),
     datasetWarnings: result.warnings,
     report,
   };

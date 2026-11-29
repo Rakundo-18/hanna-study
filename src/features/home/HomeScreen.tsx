@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { describeSelection } from '../../components/labels';
 import { TabBar, type TabName } from '../../components/TabBar';
 import { CenteredMessage, SampleDataNotice, primaryButtonClass, secondaryButtonClass } from '../../components/ui';
+import { UpdateNotice } from '../../components/UpdateNotice';
 import { useAppContext } from '../../hooks/useAppContext';
 import { describeError } from '../../services/errors';
 import type { HomeSummary } from '../../services/learning-service';
@@ -73,6 +74,7 @@ export function HomeScreen({ onOpenSession, onOpenSelection, onTab }: HomeScreen
           問題 {index.dataset.questions.length} 問 ・ 回答記録 {summary.answerCount} 件
         </p>
         {index.isSample && <SampleDataNotice />}
+        <UpdateNotice />
       </header>
 
       <section className="mt-auto flex flex-col gap-4 pb-6">

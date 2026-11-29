@@ -67,7 +67,7 @@ iPad にキーボードを付けている場合: Space = 答えを見る、`1` /
 | 入力ロック（保存中）・連打対策 250ms・一意キー・ダブルタップ拡大の無効化・正誤の選び直し | IMPLEMENTED | `useInputGuard.ts`、`styles/index.css`、DB の attemptKey |
 | 直前の取り消し | **未実装**（U-09 の回答待ち） | — |
 | 中断と再開・24時間で終了扱い | IMPLEMENTED（PROPOSED, U-12） | `learning-service.ts` |
-| 学習中に Service Worker の更新で再読み込みしない | Phase 4 | — |
+| 学習中に Service Worker の更新で再読み込みしない | IMPLEMENTED 2026-11-28（ユーザーがホームで「更新する」を押したときだけ再読み込み: ADR-0007） | `src/services/app-update.ts` |
 | キーボード操作 | 未実装（任意） | — |
 
 連打対策の実装: 状態が変わった描画から 250ms、ボタンを `disabled` にする（見た目は変えない）。保存の二重送信は、画面側のロック・出題順の確認・attemptKey の一意制約の3段で防ぐ。

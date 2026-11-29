@@ -80,6 +80,19 @@ export async function countAnswers(db: AppDatabase): Promise<number> {
   return db.count('answers');
 }
 
+export interface RecordCounts {
+  readonly answers: number;
+  readonly sessions: number;
+}
+
+/** 設定画面の「データの件数」。1つの読み取りトランザクションで数える */
+export async function countRecords(db: AppDatabase): Promise<RecordCounts> {
+  const tx = db.transaction(['answers', 'sessions'], 'readonly');
+  const [answers, sessions] = await Promise.all([tx.objectStore('answers').count(), tx.objectStore('sessions').count()]);
+  await tx.done;
+  return { answers, sessions };
+}
+
 export async function getAllAnswers(db: AppDatabase): Promise<AnswerRecord[]> {
   return db.getAll('answers');
 }

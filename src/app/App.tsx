@@ -4,16 +4,20 @@
  */
 import { useEffect, useState } from 'react';
 import { CenteredMessage, primaryButtonClass } from '../components/ui';
+import { UpdateNotice } from '../components/UpdateNotice';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { LearningScreen } from '../features/learning/LearningScreen';
 import { SelectionScreen } from '../features/selection/SelectionScreen';
+import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { CategoryStatsScreen } from '../features/stats/CategoryStatsScreen';
 import { QuestionHistoryScreen } from '../features/stats/QuestionHistoryScreen';
 import { StatsScreen } from '../features/stats/StatsScreen';
 import type { TabName } from '../components/TabBar';
 import { AppContext } from '../hooks/useAppContext';
+import { AppUpdateContext } from '../hooks/useAppUpdate';
 import { bootstrapApp, type AppContextValue } from '../services/bootstrap';
 import { DatasetInvalidError, describeError } from '../services/errors';
+import { getAppUpdater } from './pwa';
 import { navigate, useRoute } from './router';
 
 type BootState =
@@ -48,7 +52,7 @@ export function App() {
   }, []);
 
   return (
-    <>
+    <AppUpdateContext.Provider value={getAppUpdater()}>
       {dbNotice !== null && (
         <p role="alert" className="safe-px bg-incorrect py-2 text-center text-sm text-white">
           {dbNotice}
@@ -61,7 +65,7 @@ export function App() {
           <Screens />
         </AppContext.Provider>
       )}
-    </>
+    </AppUpdateContext.Provider>
   );
 }
 
@@ -92,6 +96,8 @@ function Screens() {
           onBack={() => navigate(route.questionId === undefined ? { name: 'stats' } : { name: 'statsQuestions' })}
         />
       );
+    case 'settings':
+      return <SettingsScreen onTab={onTab} />;
     case 'select':
       return <SelectionScreen onStarted={openSession} onBack={goHome} />;
     case 'learn':
@@ -102,6 +108,7 @@ function Screens() {
 function BootFailure({ error }: { readonly error: unknown }) {
   return (
     <CenteredMessage title="起動できませんでした">
+      <UpdateNotice />
       <p role="alert" data-testid="boot-error" className="text-base leading-relaxed text-incorrect">
         {describeError(error)}
       </p>

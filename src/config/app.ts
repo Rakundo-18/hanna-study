@@ -10,4 +10,6 @@ export const appConfig = {
   sessionExpiryHours: 24,
   /** 画面の状態が変わった直後、新しく出たボタンへのタップを無視する時間（PROPOSED: interaction-design.md） */
   inputGuardMs: 250,
+  /** アプリが前面に戻ったとき、前回の確認からこの時間がたっていれば新しい版を確認する（PROPOSED, Phase 4） */
+  updateCheckIntervalMinutes: 30,
 } as const;

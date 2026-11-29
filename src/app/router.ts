@@ -9,6 +9,7 @@ export type Route =
   | { readonly name: 'select' }
   | { readonly name: 'learn'; readonly sessionId: string }
   | { readonly name: 'stats' }
+  | { readonly name: 'settings' }
   | { readonly name: 'statsCategories' }
   | { readonly name: 'statsQuestions'; readonly questionId?: string };
 
@@ -16,6 +17,7 @@ export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '');
   if (path === '/select') return { name: 'select' };
   if (path === '/stats') return { name: 'stats' };
+  if (path === '/settings') return { name: 'settings' };
   if (path === '/stats/categories') return { name: 'statsCategories' };
   if (path === '/stats/questions') return { name: 'statsQuestions' };
   const question = /^\/stats\/questions\/([^/]+)$/.exec(path);
@@ -37,6 +39,8 @@ export function routeToHash(route: Route): string {
       return `#/learn/${encodeURIComponent(route.sessionId)}`;
     case 'stats':
       return '#/stats';
+    case 'settings':
+      return '#/settings';
     case 'statsCategories':
       return '#/stats/categories';
     case 'statsQuestions':
