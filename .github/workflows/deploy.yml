@@ -27,12 +27,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: 本番の問題データがあることを確かめる（ないと開発用サンプルで配信されるため: ADR-0005）
+      - name: "本番の問題データがあることを確かめる（ないと開発用サンプルで配信されるため。ADR-0005）"
         run: test -f data/questions/dataset.json
       - run: npm run typecheck
       - run: npm test
       - run: npm run validate:questions
-      - name: ビルド（配信先のパス /hanna-study/）
+      - name: "ビルド（配信先のパス /hanna-study/）"
         run: npx vite build
         env:
           APP_BASE: /hanna-study/
