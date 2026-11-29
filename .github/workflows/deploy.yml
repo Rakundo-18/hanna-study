@@ -1,0 +1,51 @@
+# GitHub Pages への配信（U-15: https://rakundo-18.github.io/hanna-study/）
+# main に push すると、型チェック・テスト・問題データの検証に通った場合だけビルドして配信する。
+# E2E（Playwright）は時間がかかるため手元で実行する（docs/operations/deployment.md）。
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 本番の問題データがあることを確かめる（ないと開発用サンプルで配信されるため: ADR-0005）
+        run: test -f data/questions/dataset.json
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run validate:questions
+      - name: ビルド（配信先のパス /hanna-study/）
+        run: npx vite build
+        env:
+          APP_BASE: /hanna-study/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

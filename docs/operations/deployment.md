@@ -2,7 +2,7 @@
 
 > 目的: ビルドしたアプリを iPad で使えるようにする方法と、更新時の扱いを定める。
 > 記載すべき情報: 配信先、手順、HTTPS、キャッシュ更新の方針、開発中の実機確認方法。
-> ステータス: 無料であること（C-004）は CONFIRMED。配信先は **UNDECIDED**（U-15）。
+> ステータス: 無料であること（C-004）は CONFIRMED。配信先は **CONFIRMED**（C-962, 2026-11-29: GitHub Pages）。
 
 ## 前提
 
@@ -55,8 +55,25 @@
 3. 取得が終わると、**ホーム画面に**「新しいバージョンがあります ［更新する］」が出る。学習中の画面には出さず、勝手に再読み込みもしない
 4. 「更新する」を押すと新しい版に切り替わる。中断中の学習は「続きから」で再開できる
 
+## 配信先（C-962, 2026-11-29）
+
+- URL: **https://rakundo-18.github.io/hanna-study/**
+- リポジトリ: `Rakundo-18/hanna-study`（公開。問題データ・原本の xlsx を含む。ユーザーが了承済み）
+- 仕組み: `main` に push すると GitHub Actions（`.github/workflows/deploy.yml`）が、本番の問題データの有無・型チェック・単体/結合テスト・問題データの検証を行い、通ったときだけ `APP_BASE=/hanna-study/` でビルドして Pages に配信する。どれかが失敗すると配信されない（前の版のまま）
+- E2E は CI では動かさない（時間がかかるため）。**push の前に手元で `npm run test:e2e` を実行する**
+
 ## 手順
 
-配信先（U-15）が決まったら追記する。
+新しい版を配信する:
+1. 手元で `npm run build`、`npm test`、`npm run test:e2e` が通ることを確かめる
+2. コミットして `git push`
+3. GitHub の Actions タブ（または `gh run watch`）で deploy が成功したことを確かめる
+4. iPad でアプリを開き、ホームに「新しいバージョンがあります」が出たら「更新する」
+
+手元でパス付きのビルドを確かめる: `APP_BASE=/hanna-study/ npx vite build && APP_BASE=/hanna-study/ npx vite preview`（プレビューにも `APP_BASE` が要る）→ http://localhost:4173/hanna-study/
+
+注意:
+- `rakundo-18.github.io` の下にある別の Pages のサイトとは、同じオリジン（保存領域）を共有する。DB 名（`onequestion`）が重ならない限り記録は混ざらないが、同じオリジンで別のアプリを作るときは DB 名に注意する
+- リポジトリは公開なので、push したものはすべて誰でも見られる。秘密の情報（パスワード・個人情報）をコミットしない
 
 配信前の確認（PROPOSED, 2026-11-28）: `data/questions/dataset.json`（本番データ）がないままビルドすると開発用サンプルで動くため、配信前に本番データの有無を確認する（ADR-0005）。

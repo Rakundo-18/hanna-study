@@ -10,9 +10,12 @@ iPad Safari 向けの一問一答・適応型学習 Web アプリ（PWA）。
 
 ## 現在の状態
 
-**Phase 4（PWA 対応）の実装とテストが完了。配信先（U-15）が決まるのを待っている。** 学習の流れ、3つの出題モード（総合おまかせ・苦手克服・忘却対策）、習得判定・間隔反復、
+**Phase 4（PWA 対応）が完了し、https://rakundo-18.github.io/hanna-study/ で公開している。** 学習の流れ、3つの出題モード（総合おまかせ・苦手克服・忘却対策）、習得判定・間隔反復、
 出題設定画面、統計（セッション結果・学習統計・カテゴリー別統計・問題ごとの履歴）に加え、オフライン起動・ホーム画面への追加・更新の案内・設定画面ができた。
-数値と指標の定義は提案のままで、使いながら調整する。iPad 実機での確認は、HTTPS の配信先が決まってから行う。
+数値と指標の定義は提案のままで、使いながら調整する。
+
+iPad での使い方: Safari で上の URL を開き、共有ボタン →「ホーム画面に追加」。学習はホーム画面のアプリから行う（Safari のタブとは記録が別々に保存される）。
+`main` に push すると自動で配信される（[docs/operations/deployment.md](docs/operations/deployment.md)）。
 問題データ: 小6社会 歴史500問を取り込み済み（`data/questions/dataset.json`）。進捗は [docs/development/progress.md](docs/development/progress.md) を参照。
 
 ## 問題の追加方法

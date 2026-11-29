@@ -5,15 +5,15 @@
 
 ## 現在地
 
-- **フェーズ: Phase 4（PWA 対応）の実装・テスト完了。配信と iPad 実機確認は配信先（U-15）の決定待ち**
+- **フェーズ: Phase 4（PWA 対応）完了。GitHub Pages に配信（https://rakundo-18.github.io/hanna-study/）。iPad 実機確認（DEV-01〜07）待ち**
 - 最終更新: 2026-11-28
 - アプリのコード: Phase 4。学習・3つの出題モード・統計・オフライン起動・更新の案内・設定画面が動く（数値・指標はすべて提案のまま: U-02〜U-04, U-14）
 - 問題データ: **取り込み済み**（小6社会 歴史500問、`rekishi6`。`data/questions/dataset.json`）。今後の追加は `data/questions/inbox/` に入れて取り込む。開発用サンプル（16問）は E2E 用に残す
-- Git: `main`。Phase 0（2b5a4ed）、Phase 1 と問題データ（ff268f1）、Phase 2（966ea5f）、Phase 3（649ab5d）、Phase 4（0525234）をコミット済み。リモートなし
+- Git: `main`。Phase 0（2b5a4ed）、Phase 1 と問題データ（ff268f1）、Phase 2（966ea5f）、Phase 3（649ab5d）、Phase 4（0525234）をコミット済み。リモート: `Rakundo-18/hanna-study`（公開, 2026-11-29。C-962）
 - 待っていること:
   - 暫定実装した仕様の確認（U-07 対応 OS、U-08 自動で次へ、U-09 取り消し、U-12 中断と再開）
   - Phase 2 の初期値の了承（U-02〜U-04）、カテゴリーの軸の選び方（U-20）
-  - **配信先（U-15）**: iPad 実機での確認（DEV-01〜07）に HTTPS の配信先が要る
+  - **iPad 実機での確認（DEV-01〜07）**: 配信先は決定済み（U-15 → C-962）
 
 ## 完了記録
 
