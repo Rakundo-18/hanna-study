@@ -94,5 +94,7 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts'],
     environment: 'node',
+    // テストの日時は日本時間で書いている。CI（UTC）でも同じ結果になるよう、時差を固定する
+    env: { TZ: 'Asia/Tokyo' },
   },
 });

@@ -14,6 +14,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    // 単体テストと同じく日本時間に固定する（学習日の区切りが時差で変わるため）
+    timezoneId: 'Asia/Tokyo',
   },
   projects: [
     { name: 'ipad-portrait', use: { ...devices['iPad Pro 11'] } },
