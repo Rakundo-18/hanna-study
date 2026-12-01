@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { join, resolve } from 'node:path';
 import { validateDataset } from '../src/questions/validate.ts';
 import type { Question, QuestionDataset } from '../src/types/question.ts';
-import { buildDataset, formatDataset, formatIdMap, isIgnoredFile, type IdMap, type SetsFile } from './lib/build.ts';
+import { buildDataset, formatDataset, formatIdMap, isIgnoredFile, sameFileName, type IdMap, type SetsFile } from './lib/build.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const questionsDir = join(root, 'data/questions');
@@ -41,8 +41,11 @@ if (existsSync(inboxDir)) {
       errors.push(`inbox: xlsx 以外のファイルにはまだ対応していません（${name}）。変換方法を決める必要があります`);
       continue;
     }
-    const to = join(questionsDir, 'source', today, name);
-    if (existsSync(to)) {
+    // ファイル名は Unicode の正規化の形（Finder は濁点を分けた NFD にすることがある）をそろえて比べる。原本の名前は変えない
+    const destDir = join(questionsDir, 'source', today);
+    const existing = existsSync(destDir) ? readdirSync(destDir).find((file) => sameFileName(file, name)) : undefined;
+    const to = join(destDir, existing ?? name);
+    if (existing !== undefined) {
       if (sha256(to) === sha256(from)) {
         if (!checkOnly) rmSync(from);
         received.push(`${name}: 同じ内容のファイルが source/${today}/ に保存済みのため、inbox から除きました`);

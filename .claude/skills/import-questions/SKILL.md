@@ -30,6 +30,8 @@ description: ユーザーから問題ファイル（JSON/CSV/Excel/テキスト�
 
 ## 4. 変換と検証
 - 新しい問題集なら `data/questions/sets.json` に `key`・`title`・`file`・`sheet` を登録する。カテゴリーの軸が増えたら `categoryAxes` に追加する。
+- 問題集によって分類の列が違うとき（例: 歴史に「科目」がない）は、ほかの問題集の軸の値を補うか（`fixedCategories`）、「—」などの記号を値なしと読むか（`noValueMarkers`）を**ユーザーに確認してから**書く（2026-12-01, C-112）。
+- 取り込みが「登録されていない原本」「source/ にない」で止まったら、ファイル名の Unicode の形（NFD）を疑う。比べるときは NFC にそろえている（K-13）。原本の名前は変えない。
 - `npm run import:questions` を実行し、エラー 0 件で `dataset.json` と `id-map.json` が書き出されたことを確認する（エラーがあれば何も書き込まれない）。
 - 文言が変わっていないことを、別の実装で読んだ原本と全件照合して確かめる（DATA-06。例: openpyxl で読んだ値と `dataset.json` を比較）。
 - `npm run validate:questions`、`npm test`（`dataset.json` が原本から作り直した結果と一致するかのテストを含む）を通す。

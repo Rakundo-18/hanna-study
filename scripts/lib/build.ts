@@ -35,7 +35,9 @@ export interface IdMap {
 export interface SourceFile {
   /** 受領日（フォルダ名） */
   readonly date: string;
+  /** ファイル名（NFC にそろえたもの。sets.json と比べる・表示する用） */
   readonly file: string;
+  /** 実際のパス（ディスク上の名前のまま） */
   readonly path: string;
 }
 
@@ -59,6 +61,14 @@ export interface BuildOutput {
 const DATE_DIR = /^\d{4}-\d{2}-\d{2}$/;
 const SET_KEY = /^[a-z][a-z0-9]*$/;
 
+/**
+ * ファイル名が同じか。Unicode の正規化の形をそろえて比べる
+ * （macOS の Finder は「グ」を「ク＋濁点」の NFD で保存することがあり、見た目が同じでも文字列が違う。2026-12-01 に発生）
+ */
+export function sameFileName(a: string, b: string): boolean {
+  return a.normalize('NFC') === b.normalize('NFC');
+}
+
 /** 隠しファイル・Office の一時ファイル・説明書きは原本として扱わない */
 export function isIgnoredFile(name: string): boolean {
   return name.startsWith('.') || name.startsWith('~$') || name === 'README.md';
@@ -77,7 +87,7 @@ export function listSourceFiles(sourceDir: string): { files: SourceFile[]; stray
       continue;
     }
     for (const file of readdirSync(dir).sort()) {
-      if (!isIgnoredFile(file)) files.push({ date: name, file, path: join(dir, file) });
+      if (!isIgnoredFile(file)) files.push({ date: name, file: file.normalize('NFC'), path: join(dir, file) });
     }
   }
   return { files, strays };
@@ -108,7 +118,7 @@ export function buildDataset(input: BuildInput): BuildOutput {
     if (keys.has(set.key)) errors.push(`sets.json の key「${set.key}」が重複しています`);
     keys.add(set.key);
   }
-  const registered = new Set(input.sets.sets.map((set) => set.file));
+  const registered = new Set(input.sets.sets.map((set) => set.file.normalize('NFC')));
   for (const file of files) {
     if (!registered.has(file.file)) errors.push(`sets.json に登録されていない原本があります: ${file.date}/${file.file}`);
   }
@@ -118,7 +128,7 @@ export function buildDataset(input: BuildInput): BuildOutput {
   const idSources = new Map<string, { readonly set: string; readonly originalId: string; readonly source: string }>();
 
   for (const set of input.sets.sets) {
-    const versions = files.filter((file) => file.file === set.file);
+    const versions = files.filter((file) => sameFileName(file.file, set.file));
     const latest = versions.at(-1);
     if (latest === undefined) {
       errors.push(`${set.key}: 原本「${set.file}」が source/ にありません`);

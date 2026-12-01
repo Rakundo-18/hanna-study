@@ -9,15 +9,19 @@ import { normalizeText } from '../../src/questions/normalize.ts';
 import type { Question, QuestionReference } from '../../src/types/question.ts';
 import type { CellValue, Sheet } from './xlsx.ts';
 
-/** 見出しの名前（形式 "ichimon-v1"。2026-11-28 に受領した「小6社会 歴史500問」の形式） */
+/**
+ * 見出しの名前（形式 "ichimon-v1"）。
+ * 2026-11-28 に受領した「小6社会 歴史500問」の形式。2026-12-01 に「地理300問＋公民50問」の列（科目・単元・地方・出題形式）を足した。
+ * どの列も、ない問題集があってよい（ID・問題文・答えは必須）。
+ */
 export const ICHIMON_V1 = {
   id: 'ID',
   question: '問題文',
   answer: '答え',
   /** 解説（任意の列） */
   explanation: '解説',
-  /** カテゴリーとして使う列（ユーザー決定 2026-11-28: すべてカテゴリーにする） */
-  categories: ['テスト', '問題の種類', '時代', '分野'],
+  /** カテゴリーとして使う列（ユーザー決定 2026-11-28 / 2026-12-01: 分類の列はすべてカテゴリーにする） */
+  categories: ['科目', 'テスト', '問題の種類', '時代', '分野', '単元', '地方', '出題形式'],
   /** テスト内の問番号。参照の解決に使う */
   number: '問番号',
   /** 同じテスト内で参照している問番号（例: 3 / "27・28"） */
@@ -48,6 +52,13 @@ export interface SetConfig {
   readonly file: string;
   /** 読むシート名。シートが1枚なら省略できる */
   readonly sheet?: string;
+  /**
+   * 問題集のすべての問題に付けるカテゴリー（例: 歴史500問に 科目 = 歴史）。原本にない列の値を補う。
+   * ユーザーの了承を得た値だけを書く（2026-12-01, C-112）。原本に同じ列があれば使わずエラーにする
+   */
+  readonly fixedCategories?: Readonly<Record<string, string>>;
+  /** カテゴリーの列で「値なし」と読む記号（例: 地方の "—"）。ユーザーの了承を得た記号だけ（2026-12-01, C-112） */
+  readonly noValueMarkers?: readonly string[];
 }
 
 export interface ConvertedQuestion {
@@ -90,6 +101,11 @@ export function convertIchimonSheet(sheet: Sheet, set: SetConfig): ConvertResult
   for (const required of [ICHIMON_V1.id, ICHIMON_V1.question, ICHIMON_V1.answer]) {
     if (!columns.has(required)) errors.push(`${sheet.name}: 必須の列「${required}」がありません`);
   }
+  for (const [axis, value] of Object.entries(set.fixedCategories ?? {})) {
+    if (columns.has(axis)) errors.push(`${sheet.name}: 「${axis}」は sets.json の fixedCategories と原本の列の両方にあります（どちらかにしてください）`);
+    if (normalizeText(value) === '' || normalizeText(value) !== value) errors.push(`sets.json の fixedCategories「${axis}」の値「${value}」が空か、前後に空白があります`);
+  }
+  const noValueMarkers = new Set(set.noValueMarkers ?? []);
   const hasReferences = columns.has(ICHIMON_V1.reference);
   if (hasReferences && (!columns.has(ICHIMON_V1.number) || !columns.has(ICHIMON_V1.referenceScope))) {
     errors.push(`${sheet.name}: 「${ICHIMON_V1.reference}」を使うには「${ICHIMON_V1.number}」と「${ICHIMON_V1.referenceScope}」の列が必要です`);
@@ -144,10 +160,10 @@ export function convertIchimonSheet(sheet: Sheet, set: SetConfig): ConvertResult
     const answer = text(ICHIMON_V1.answer, true);
     const explanation = text(ICHIMON_V1.explanation, false);
 
-    const categories: Record<string, string> = {};
+    const categories: Record<string, string> = { ...set.fixedCategories };
     for (const name of ICHIMON_V1.categories) {
       const value = text(name, false);
-      if (value !== undefined) categories[name] = value;
+      if (value !== undefined && !noValueMarkers.has(value)) categories[name] = value;
     }
 
     const attributes: Record<string, string> = {};

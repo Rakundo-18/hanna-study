@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildDataset, formatDataset, formatIdMap, type IdMap, type SetsFile } from '../../../scripts/lib/build.ts';
+import { buildDataset, formatDataset, formatIdMap, sameFileName, type IdMap, type SetsFile } from '../../../scripts/lib/build.ts';
 import { validateDataset } from '../../../src/questions/validate';
 import type { QuestionDataset } from '../../../src/types/question';
 import { buildXlsx } from './xlsx-fixture.ts';
@@ -27,7 +27,13 @@ describe('data/questions/dataset.json（取り込んだ本番データ）', () =
     const dataset = readJson<QuestionDataset>(join(questionsDir, 'dataset.json'));
     const idMap = readJson<IdMap>(join(questionsDir, 'id-map.json'));
     const result = validateDataset(dataset, { registeredIds: idMap.entries.map((entry) => entry.id) });
-    expect(result.ok && result.warnings).toEqual([]);
+    expect(result.ok).toBe(true);
+    // 軸ごとに問題集が分かれている（時代・分野は歴史だけ、単元・地方・出題形式は地理・公民だけ）ため、
+    // 「値のない問題がある」警告だけは出る（U-11, 2026-12-01）。それ以外の警告はない
+    if (result.ok) {
+      expect(result.warnings.filter((warning) => warning.code !== 'category-incomplete')).toEqual([]);
+      expect(result.warnings.map((warning) => warning.message.match(/カテゴリー「(.+?)」/)?.[1])).toEqual(['時代', '単元', '分野', '地方', '出題形式']);
+    }
     expect(dataset.isSample).toBeUndefined();
     expect(new Set(idMap.entries.map((entry) => entry.id))).toEqual(new Set(dataset.questions.map((question) => question.id)));
   });
@@ -84,6 +90,19 @@ describe('buildDataset', () => {
     const again = buildDataset({ questionsDir: dir, sets: sets(['a.xlsx']), previousIdMap: built.idMap, today: '2030-01-01' });
     expect(again.dataset).toEqual(built.dataset);
     expect(again.idMap).toEqual(built.idMap);
+  });
+
+  it('原本のファイル名が NFD（Finder で濁点が分かれた形）でも、sets.json の名前と同じものとして扱う', () => {
+    dir = mkdtempSync(join(tmpdir(), 'onequestion-build-'));
+    const nfc = 'タグ付き.xlsx';
+    const nfd = nfc.normalize('NFD');
+    expect(nfd).not.toBe(nfc);
+    expect(sameFileName(nfd, nfc)).toBe(true);
+    writeSource('2026-12-01', nfd, [['1', '問題', '答え', '江戸']]);
+    const built = buildDataset({ questionsDir: dir, sets: sets([nfc]), previousIdMap: { entries: [] }, today: '2026-12-01' });
+    expect(built.errors).toEqual([]);
+    expect(built.dataset.questions.map((q) => q.id)).toEqual(['set1-1']);
+    expect(built.idMap.entries[0]?.source).toBe(`2026-12-01/${nfc}#Sheet1!2`);
   });
 
   it('登録されていない原本・日付以外のフォルダ・削除済み ID の再登場をエラーにする', () => {

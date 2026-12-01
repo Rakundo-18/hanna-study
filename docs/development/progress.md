@@ -8,7 +8,7 @@
 - **フェーズ: Phase 4（PWA 対応）完了。GitHub Pages に配信（https://rakundo-18.github.io/hanna-study/）。iPad 実機確認（DEV-01〜07）待ち**
 - 最終更新: 2026-11-28
 - アプリのコード: Phase 4。学習・3つの出題モード・統計・オフライン起動・更新の案内・設定画面が動く（数値・指標はすべて提案のまま: U-02〜U-04, U-14）
-- 問題データ: **取り込み済み**（小6社会 歴史500問、`rekishi6`。`data/questions/dataset.json`）。今後の追加は `data/questions/inbox/` に入れて取り込む。開発用サンプル（16問）は E2E 用に残す
+- 問題データ: **850問**（小6社会 歴史500問 `rekishi6`、地理300問＋公民50問 `chirikomin`（2026-12-01 追加）。`data/questions/dataset.json`）。今後の追加は `data/questions/inbox/` に入れて取り込む。開発用サンプル（16問）は E2E 用に残す
 - Git: `main`。Phase 0（2b5a4ed）、Phase 1 と問題データ（ff268f1）、Phase 2（966ea5f）、Phase 3（649ab5d）、Phase 4（0525234）をコミット済み。リモート: `Rakundo-18/hanna-study`（公開, 2026-11-29。C-962）
 - 待っていること:
   - 暫定実装した仕様の確認（U-07 対応 OS、U-08 自動で次へ、U-09 取り消し、U-12 中断と再開）
@@ -16,6 +16,15 @@
   - **iPad 実機での確認（DEV-01〜07）**: 配信先は決定済み（U-15 → C-962）
 
 ## 完了記録
+
+### 問題データの追加: 地理300問＋公民50問（2026-12-01）
+
+- ユーザーが `data/questions/inbox/` に置いたファイルを取り込み、`source/2026-12-01/` に保存（詳細は data/import-rules.md の受領記録）
+- 形式の違い（科目・単元・地方・出題形式の列がある）に合わせて変換を拡張。`sets.json` に問題集ごとの `fixedCategories`・`noValueMarkers` を追加（C-112）
+- ユーザー判断: ID は `chirikomin-G1-001` 形式／4列ともカテゴリー／歴史に科目「歴史」／地方の「—」は値なし
+- Finder でコピーしたファイル名（NFD）が一致しない不具合を見つけて修正（K-13）
+- 合計 850問。歴史の問題の ID・問題文・答えは変わらないので、これまでの学習の記録はそのまま
+- テスト: `npm test` 169件成功（DATA-12・13 を追加）、`npm run validate:questions` エラー 0、`npm run build` 成功、`npm run test:e2e` 38件成功・2件は飛ばした（入力ロックの連打テスト。PC の負荷でタップの間隔が 250ms を超え、判定できなかった）。本番データで「科目: 地理」を選んで学習が始まることを目視（対象 300問、エラー 0）
 
 ### Phase 4: PWA 対応（2026-11-28）
 
