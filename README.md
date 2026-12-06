@@ -16,7 +16,7 @@ iPad Safari 向けの一問一答・適応型学習 Web アプリ（PWA）。
 
 iPad での使い方: Safari で上の URL を開き、共有ボタン →「ホーム画面に追加」。学習はホーム画面のアプリから行う（Safari のタブとは記録が別々に保存される）。
 `main` に push すると自動で配信される（[docs/operations/deployment.md](docs/operations/deployment.md)）。
-問題データ: 小6社会 歴史500問を取り込み済み（`data/questions/dataset.json`）。進捗は [docs/development/progress.md](docs/development/progress.md) を参照。
+問題データ: 900問（小6社会 歴史500問、地理300問＋公民100問）を取り込み済み（`data/questions/dataset.json`）。進捗は [docs/development/progress.md](docs/development/progress.md) を参照。
 
 ## 問題の追加方法
 
